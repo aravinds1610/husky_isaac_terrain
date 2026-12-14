@@ -1,0 +1,22 @@
+/**:
+  ros__parameters:
+    # Network configuration for Husky sensor array
+    # The Jetson's Ethernet must own 192.168.40.2/24 (JETSON_DEPLOYMENT.md). Binding
+    # to all local addresses also receives the sensor's 255.255.255.255 status
+    # broadcasts, which a bind to 192.168.40.2 alone misses. Value taken from the
+    # config that ran on the robot's Jetson.
+    host_ip: "0.0.0.0"
+    host_port: 0x76C0
+    # Sensor IP address
+    sensor_ip: "192.168.40.51"
+    sensor_port: 0x76C6
+
+    # Set to true to connect socket to sensor IP
+    connect_socket: false
+
+    # TF frame for radar data. premium_radar.launch.py overrides this with
+    # <radar_name>_link (default left_radar_link), a link in the robot URDF.
+    frame_id: "left_radar_link"
+
+    # Stamp messages with ROS time (not sensor time)
+    use_sensor_time: false

@@ -1,0 +1,17 @@
+# Husky A200 motor controller: Prolific PL2303 USB-serial cable -> /dev/prolific,
+# the serial_port of husky_base/HuskyHardware (husky_description husky_macro.urdf.xacro).
+# Same rule as Clearpath's 41-clearpath.rules. Without it the hardware plugin
+# cannot open the port and the wheels never arm.
+#
+# Install on the Jetson:
+#   sudo cp $(ros2 pkg prefix husky_bringup)/share/husky_bringup/udev/41-husky-prolific.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#   ls -l /dev/prolific
+#
+# If the link does not appear, compare `lsusb` (look for "Prolific") with the IDs
+# below; newer PL2303 revisions report 23a3 / 23c3 / 23d3 instead of 2303.
+# Only ONE PL2303 may be plugged in, or the link points at whichever enumerated last.
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="2303", MODE="0666", SYMLINK+="prolific"
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="23a3", MODE="0666", SYMLINK+="prolific"
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="23c3", MODE="0666", SYMLINK+="prolific"
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="23d3", MODE="0666", SYMLINK+="prolific"

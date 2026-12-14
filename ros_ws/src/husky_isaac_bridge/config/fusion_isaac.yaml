@@ -1,0 +1,12 @@
+# aisens_inference fusion_node in Isaac Sim (husky_isaac_terrain).
+# model_dir and core_path are passed by the launch file (absolute paths of this machine).
+aisens_fusion_node:
+  ros__parameters:
+    device: cuda:0
+    use_radar: false          # radar is a later, separate phase
+    use_lidar: true
+    rectify_lidar: false      # sim stamps would pick a real recording period's correction
+    # livox_imu_link (FAST-LIO body) -> oak_rgb_camera_optical_frame in the sim URDF (robot/a300.urdf),
+    # row-major 4x4. The Livox sits at the real URDF pose, which differs from model D's T_LIDAR_TO_CAM;
+    # fusion_node moves each cloud into the nominal mounting with it. Checked by tests/test_sim_contracts.py.
+    lidar_to_cam: [0.000000, -1.000000, 0.000000, -0.043290, 0.000000, 0.000000, -1.000000, -0.015880, 1.000000, 0.000000, 0.000000, 0.011000, 0.000000, 0.000000, 0.000000, 1.000000]

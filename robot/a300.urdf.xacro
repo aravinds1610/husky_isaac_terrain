@@ -1,0 +1,88 @@
+<?xml version="1.0"?>
+<!-- Husky A300: base + default (rectangular) top plate + front/rear bumpers
+     + model D sensors (OAK-D LR + Livox frame) on a post at the real robot's camera pose. -->
+<robot name="a300" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/common.urdf.xacro"/>
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/a300/a300.urdf.xacro"/>
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/a300/attachments/top_plate.urdf.xacro"/>
+  <xacro:include filename="$(find clearpath_platform_description)/urdf/a300/attachments/bumper.urdf.xacro"/>
+  <xacro:include filename="accessories/oakd_lr.urdf.xacro"/>
+
+  <xacro:a300 control="diff_4wd" front_wheels="outdoor" rear_wheels="outdoor"/>
+
+  <xacro:top_plate name="top_plate" model="default" parent_link="default_mount">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:top_plate>
+  <xacro:bumper name="front_bumper" parent_link="front_bumper_mount">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:bumper>
+  <xacro:bumper name="rear_bumper" parent_link="rear_bumper_mount">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:bumper>
+
+  <!-- Sensors at the real robot's poses (decision 2026-12-14: "URDF/report pose").
+       Source: real robot URDF (husky-bot main, husky_description, the report's robot description), mirrored
+       in scripts/sim_sensors.py (REAL_*). Every sensor keeps its real height above ground and its x/y
+       relative to base_link: real base_link is 0.1323 m above ground, the sim's 0.136 m (sim_check).
+       * OAK-D LR: oak_rgb_camera_frame at (-0.2688, -0.02, 0.725) -> 0.857 m above ground.
+       * Livox MID-360: livox_frame at (-0.2688, 0, 0.785) -> 0.917 m above ground; livox_imu_link (FAST-LIO's
+         body frame) at the Livox factory offset, 0.258 m behind centre (report: "about 0.27 m"), as in
+         fastlio_mid360_real.yaml (extrinsic_T = -0.011 -0.02329 0.04412), so that config runs unchanged.
+       Model D's calibration (T_LIDAR_TO_CAM) puts the camera 0.095 m below and 0.03 m ahead of the body
+       frame; here it is 0.016 m below and 0.011 m behind. tests/ bound the effect in model-input pixels.
+       * A plain post (visual only) instead of the 510 mm arch mesh. -->
+  <xacro:property name="real_base_h" value="0.1323"/>
+  <xacro:property name="sim_base_h" value="0.136"/>
+  <xacro:property name="mount_z" value="${0.229559 + 0.0127}"/>  <!-- top_plate_default_mount above base_link -->
+  <xacro:property name="cam_x" value="-0.2688"/>
+  <xacro:property name="cam_y" value="-0.02"/>
+  <xacro:property name="cam_z" value="${0.725 + real_base_h - sim_base_h - mount_z}"/>
+  <xacro:property name="lidar_x" value="-0.2688"/>
+  <xacro:property name="lidar_y" value="0.0"/>
+  <xacro:property name="lidar_z" value="${0.785 + real_base_h - sim_base_h - mount_z}"/>
+  <xacro:property name="post_x" value="${lidar_x - 0.07}"/>
+  <xacro:property name="post_top" value="${lidar_z - 0.0375}"/>  <!-- just under the LiDAR body -->
+
+  <xacro:oakd_lr_mount parent_link="top_plate_default_mount" xyz="${cam_x} ${cam_y} ${cam_z}" rpy="0 0 0"/>
+
+  <link name="sensor_post">
+    <visual>
+      <origin xyz="0 0 ${post_top / 2}" rpy="0 0 0"/>
+      <geometry><box size="0.04 0.04 ${post_top}"/></geometry>
+      <material name="post_black"><color rgba="0.08 0.08 0.08 1.0"/></material>
+    </visual>
+    <visual>  <!-- top bracket under the LiDAR -->
+      <origin xyz="${(lidar_x - post_x) / 2} 0 ${post_top - 0.005}" rpy="0 0 0"/>
+      <geometry><box size="${lidar_x - post_x + 0.04} 0.07 0.01"/></geometry>
+      <material name="post_black"/>
+    </visual>
+    <visual>  <!-- bracket to the top of the camera -->
+      <origin xyz="${(cam_x - post_x) / 2 - 0.01} ${cam_y / 2} ${cam_z + 0.005}" rpy="0 0 0"/>
+      <geometry><box size="${cam_x - post_x} 0.06 0.01"/></geometry>
+      <material name="post_black"/>
+    </visual>
+  </link>
+  <joint name="sensor_post_joint" type="fixed">
+    <parent link="top_plate_default_mount"/>
+    <child link="sensor_post"/>
+    <origin xyz="${post_x} 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="livox_frame">
+    <visual>
+      <geometry><cylinder radius="0.0325" length="0.065"/></geometry>
+      <material name="livox_grey"><color rgba="0.3 0.3 0.3 1.0"/></material>
+    </visual>
+  </link>
+  <joint name="livox_frame_joint" type="fixed">
+    <parent link="top_plate_default_mount"/>
+    <child link="livox_frame"/>
+    <origin xyz="${lidar_x} ${lidar_y} ${lidar_z}" rpy="0 0 0"/>
+  </joint>
+  <link name="livox_imu_link"/>
+  <joint name="livox_imu_joint" type="fixed">
+    <parent link="livox_frame"/>
+    <child link="livox_imu_link"/>
+    <origin xyz="0.011 0.02329 -0.04412" rpy="0 0 0"/>
+  </joint>
+</robot>

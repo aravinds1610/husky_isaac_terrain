@@ -1,0 +1,29 @@
+# semantic_projection on the real Husky (OAK-D LR via depthai_ros_driver, depthai v2).
+#
+# The mask comes from the teammate's aisens_inference node: mono8, 0/255
+# (pred_mask * 255), stamped with the RGB image's header. A 0/1 mask sits under
+# mask_threshold and the whole view becomes NON-drivable.
+#
+# Depth is the stereo depth ALIGNED to the RGB camera (husky_bringup
+# config/oakd_lr.yaml sets stereo.i_align_depth: true), so every mask pixel lands on
+# the same spot in the depth image. Its camera_info carries the aligned
+# intrinsics at depth resolution, and its frame_id is oak_rgb_camera_optical_frame
+# (a link in the robot URDF). Depth is 16UC1 millimetres -> depth_scale 0.001.
+# Confirm on the robot: ros2 topic echo /oak/stereo/image_raw --once --field encoding
+semantic_projection:
+  ros__parameters:
+    mask_topic: /perception/mask
+    depth_topic: /oak/stereo/image_raw
+    camera_info_topic: /oak/stereo/camera_info
+    drivable_topic: /perception/drivable_points
+    non_drivable_topic: /perception/non_drivable_points
+    publish_non_drivable: true
+    target_frame: base_link
+    depth_scale: 0.001
+    mask_semantics: free         # masked pixels = drivable ground
+    mask_threshold: 127
+    min_range: 0.3
+    max_range: 6.0               # OAK-D LR stereo is noisy on the ground beyond ~6 m
+    stride: 4
+    sync_slop: 0.05
+    sync_queue_size: 30

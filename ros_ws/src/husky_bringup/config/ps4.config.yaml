@@ -1,0 +1,11 @@
+teleop_twist_joy_node:
+  ros__parameters:
+    axis_linear:
+      x: 1        # Left thumbstick up/down
+    axis_angular:
+      yaw: 0      # Left thumbstick left/right
+    scale_linear:
+      x: 0.5      # Max speed in m/s
+    scale_angular:
+      yaw: 1.0    # Max speed in rad/s
+    enable_button: 5 # R1 Button (Deadman switch - must hold to move)

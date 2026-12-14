@@ -1,0 +1,94 @@
+"""Run the world with ROS 2 publishing: OAK-D colour, depth, camera info and the sim clock.
+(The graph lives in ros_graph.py and is normally already saved in the world file.)
+
+Run:  ~/isaacsim/python.sh scripts/run_sim.py [--headless] [--duration SECONDS]
+      (source ROS 2 Jazzy first; topics match the Gazebo sim and the real depthai driver)
+
+Topics (frame oak_rgb_camera_optical_frame, 1280x800, rate CAM_HZ in ros_graph.py):
+  /oak/rgb/image_raw     sensor_msgs/Image rgb8
+  /oak/stereo/image_raw  sensor_msgs/Image 32FC1 depth in metres (distance to image plane)
+  /oak/rgb/camera_info   sensor_msgs/CameraInfo
+  /clock                 rosgraph_msgs/Clock (sim time, every physics frame)
+"""
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+from isaacsim import SimulationApp
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--headless", action="store_true")
+ap.add_argument("--duration", type=float, default=0.0, help="wall seconds to run, 0 = until closed")
+ap.add_argument("--width", type=int, default=0, help="override camera width for this run only")
+ap.add_argument("--height", type=int, default=0, help="override camera height for this run only")
+ap.add_argument("--gate-step", type=int, default=0,
+                help="test: rate-limit via the render pipeline's IsaacSimulationGate step (NVIDIA "
+                     "camera_periodic.py pattern) instead of the helpers' frameSkipCount")
+args, _ = ap.parse_known_args()
+
+app = SimulationApp({"headless": args.headless, "width": 1280, "height": 800})
+
+import isaacsim.core.experimental.utils.app as app_utils  # noqa: E402
+import isaacsim.core.experimental.utils.stage as stage_utils  # noqa: E402
+import omni.timeline  # noqa: E402
+from ros_graph import GRAPH_PATH, IMU_GRAPH_PATH, create_ros_graph  # noqa: E402
+
+for ext in ("isaacsim.ros2.bridge", "isaacsim.sensors.rtx.nodes", "isaacsim.sensors.physics.nodes"):
+    app_utils.enable_extension(ext)
+app.update()
+
+WORLD = Path(__file__).resolve().parent.parent / "worlds" / "terrain.usd"
+ok, stage = stage_utils.open_stage(str(WORLD))
+if not ok:
+    print("[run] could not open world"); sys.stdout.flush(); os._exit(1)
+
+# The world normally carries the ROS 2 graph (baked in by build_world.py). Build it here only
+# when it is missing, so there is never a second set of publishers.
+if stage.GetPrimAtPath(GRAPH_PATH).IsValid() and stage.GetPrimAtPath(IMU_GRAPH_PATH).IsValid():
+    print(f"[run] using the ROS 2 graph baked into the world ({GRAPH_PATH})")
+else:
+    cam, res = create_ros_graph(stage)
+    print(f"[run] world had no ROS 2 graph: created {GRAPH_PATH} for {cam} {res[0]}x{res[1]}")
+
+if args.width and args.height:  # in-memory override, the world file keeps its resolution
+    import omni.graph.core as og
+    og.Controller.attribute(f"{GRAPH_PATH}/renderProduct.inputs:width").set(args.width)
+    og.Controller.attribute(f"{GRAPH_PATH}/renderProduct.inputs:height").set(args.height)
+    print(f"[run] camera resolution overridden to {args.width}x{args.height} for this run")
+
+timeline = omni.timeline.get_timeline_interface()
+timeline.play()
+print("[run] playing" + (f" for {args.duration:.0f} s" if args.duration else ""))
+sys.stdout.flush()
+if args.gate_step:
+    import omni.graph.core as og
+    import omni.syntheticdata
+    import omni.syntheticdata._syntheticdata as sd
+    from omni.syntheticdata import SyntheticData
+    for n in ("rgb", "depth", "info"):
+        og.Controller.attribute(f"{GRAPH_PATH}/{n}.inputs:frameSkipCount").set(0)
+    for _ in range(5):  # the render product and its gate nodes appear once the graph has ticked
+        app.update()
+    rp = og.Controller.attribute(f"{GRAPH_PATH}/renderProduct.outputs:renderProductPath").get()
+    gates = {
+        "rgb": SyntheticData.convert_sensor_type_to_rendervar(sd.SensorType.Rgb.name),
+        "depth": SyntheticData.convert_sensor_type_to_rendervar(sd.SensorType.DistanceToImagePlane.name),
+        "info": "PostProcessDispatch",
+    }
+    for name, rv in gates.items():
+        path = SyntheticData._get_node_path(rv + "IsaacSimulationGate", rp)
+        og.Controller.attribute(path + ".inputs:step").set(args.gate_step)
+        print(f"[run] gate {name}: {path} step {og.Controller.attribute(path + '.inputs:step').get()}")
+    sys.stdout.flush()
+
+t0 = time.time()
+while app.is_running():
+    app.update()
+    if args.duration and time.time() - t0 > args.duration:
+        break
+timeline.stop()
+print(f"[run] stopped after {time.time() - t0:.0f} s")
+sys.stdout.flush()
+os._exit(0)

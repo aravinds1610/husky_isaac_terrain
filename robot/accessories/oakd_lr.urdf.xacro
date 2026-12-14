@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!-- Copied unchanged from ~/husky_nav_ws_sim/src/husky/husky_description/urdf/accessories/oakd_lr.urdf.xacro (2026-12-14) -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    Luxonis OAK-D LR, from the teammate's sensor model (sensor_sim_config,
+    commit 7874d4e). Real robot only, so the Gazebo camera plugins are dropped.
+
+    The camera frames come from depthai_descriptions (depthai v2, the version
+    installed on the robot's Jetson), the same macro the driver uses. The v3
+    macro is identical apart from its package name, so the frame names did not
+    change when the robot moved from v3 to v2. husky_bringup/oakd_camera.launch.py
+    runs the driver WITHOUT its own robot_state_publisher
+    (publish_tf_from_calibration false), so these frames have exactly one
+    publisher - this URDF. Running depthai's camera.launch.py / rgbd_pcl.launch.py
+    instead would publish oak_* a second time under a different parent and
+    break the tree.
+  -->
+  <xacro:include filename="$(find depthai_descriptions)/urdf/include/depthai_macro.urdf.xacro"/>
+
+  <xacro:macro name="oakd_lr_mount" params="parent_link xyz:='0.0 -0.02 -0.03' rpy:='0 0 0'">
+
+    <xacro:property name="pos" value="${xyz.split()}"/>
+    <xacro:property name="ori" value="${rpy.split()}"/>
+
+    <xacro:depthai_camera camera_name="oak"
+                          camera_model="OAK-D-LR"
+                          base_frame="oak-d-base_frame"
+                          parent="${parent_link}"
+                          cam_pos_x="${pos[0]}"
+                          cam_pos_y="${pos[1]}"
+                          cam_pos_z="${pos[2]}"
+                          cam_roll="${ori[0]}"
+                          cam_pitch="${ori[1]}"
+                          cam_yaw="${ori[2]}"
+                          simulation="false"/>
+
+  </xacro:macro>
+
+</robot>

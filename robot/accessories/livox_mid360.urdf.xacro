@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!-- Copied unchanged from ~/husky_nav_ws_sim/src/husky/husky_description/urdf/accessories/livox_mid360.urdf.xacro (2026-12-14) -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!--
+    Livox MID-360 on the real robot. Frames only, no simulation plugin.
+
+    The link layout matches the teammate's sensor model (sensor_sim_config,
+    commit 7874d4e), which used the mid360 macro of ros2_livox_simulation. That
+    package is a Gazebo Classic plugin with no Jazzy release, so the same link
+    and joint are written out here instead.
+
+    livox_frame     - LiDAR origin. livox_ros_driver2 stamps /livox/lidar and
+                      /livox/imu with this frame (lidar_frame_id launch arg).
+    livox_imu_link  - the MID-360's internal IMU, which is FAST-LIO's "body"
+                      frame. Offset is the Livox factory value, the inverse of
+                      extrinsic_T in husky_bringup/config/fastlio_mid360_real.yaml.
+                      lio_base_odom looks this frame up to move FAST-LIO's pose
+                      onto base_link.
+  -->
+  <xacro:macro name="livox_mid360_mount" params="parent_link name:=livox_frame xyz:='0 0 0.03' rpy:='0 0 0'">
+
+    <link name="${name}">
+      <visual>
+        <geometry>
+          <box size="0.065 0.065 0.06"/>
+        </geometry>
+        <material name="livox_grey">
+          <color rgba="0.3 0.3 0.3 1.0"/>
+        </material>
+      </visual>
+    </link>
+
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent_link}"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+
+    <link name="livox_imu_link"/>
+
+    <joint name="livox_imu_joint" type="fixed">
+      <parent link="${name}"/>
+      <child link="livox_imu_link"/>
+      <origin xyz="0.011 0.02329 -0.04412" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

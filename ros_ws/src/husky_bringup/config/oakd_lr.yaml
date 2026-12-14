@@ -1,0 +1,26 @@
+# depthai_ros_driver (depthai v2) parameters for the OAK-D LR (oakd_camera.launch.py).
+#
+# Based on depthai_ros_driver/config/rgbd.yaml: RGB + stereo depth. The RGB-D
+# cloud on /oak/points, which the Nav2 local costmap's voxel layer reads, comes
+# from the depth_image_proc node that camera_as_part_of_a_robot.launch.py loads
+# next to the driver, not from the driver itself.
+#
+# Everything not set here stays at the v2 defaults, which are what the
+# teammate's 2026-09-15 recordings were made with (the data the semantic layer
+# was validated on).
+#
+# No TF parameters here. The camera frames are in the robot URDF, so the driver
+# must not publish them as well (publish_tf_from_calibration stays false).
+/**:
+  ros__parameters:
+    camera:
+      i_pipeline_type: RGBD
+      i_nn_type: none
+    stereo:
+      # Depth registered to the RGB camera. aisens_projection back-projects the
+      # RGB-derived mask through this depth image; unaligned depth shifts every
+      # floor point sideways. Already the v2 default; explicit because depthai's
+      # own pcl.yaml turns it off.
+      i_align_depth: true
+    rgb:
+      i_fps: 10.0

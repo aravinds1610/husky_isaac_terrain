@@ -1,0 +1,17 @@
+explore_node:
+  ros__parameters:
+    use_sim_time: false
+    robot_base_frame: base_link
+    # Search for frontiers on Nav2's global costmap (it already fuses the
+    # slam_toolbox /map + inflation, so the robot avoids obstacles while exploring).
+    costmap_topic: /global_costmap/costmap
+    costmap_updates_topic: /global_costmap/costmap_updates
+    visualize: true            # publishes frontier markers on /explore/frontiers
+    planner_frequency: 0.33     # re-pick a frontier every ~3 s
+    progress_timeout: 30.0      # abandon a frontier if no progress for 30 s
+    potential_scale: 3.0        # weight: prefer nearer frontiers
+    orientation_scale: 0.0      # ignore heading cost
+    gain_scale: 1.0             # weight: prefer larger (higher info) frontiers
+    transform_tolerance: 0.5
+    min_frontier_size: 0.5      # ignore frontiers smaller than 0.5 m
+    return_to_init: false       # set true to drive home when exploration finishes

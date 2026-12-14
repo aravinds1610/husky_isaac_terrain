@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>husky_bringup</name>
+  <version>0.0.0</version>
+  <description>Real-robot bringup for the Husky: PS4 teleop and the
+  sensor array (Livox MID-360, OAK-D LR, premium radar, FAST-LIO). Sensor
+  frames come from husky_description's sensor arch.</description>
+  <maintainer email="aravind162000@gmail.com">Aravind Suresh</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>joy</depend>
+  <depend>teleop_twist_joy</depend>
+  <depend>rclpy</depend>
+  <depend>tf2_ros</depend>
+  <depend>nav_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <exec_depend>off_highway_premium_radar</exec_depend>
+  <exec_depend>livox_ros_driver2</exec_depend>
+  <exec_depend>fast_lio</exec_depend>
+  <!-- depthai v2, the version on the robot's Jetson and in the teammate's
+       data pipeline. Cannot be installed next to v3 (depthai_ros_driver_v3):
+       both ship include/depthai/. -->
+  <exec_depend>depthai_ros_driver</exec_depend>
+  <!-- PointCloudXyzrgbNode, loaded by depthai's camera_as_part_of_a_robot.launch.py
+       for /oak/points. The v2 driver package does not depend on it. -->
+  <exec_depend>depth_image_proc</exec_depend>
+  <exec_depend>husky_description</exec_depend>
+
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
