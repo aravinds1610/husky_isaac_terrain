@@ -61,3 +61,17 @@ What went wrong on the way, and how each problem was found and fixed, is in [doc
 - Model D marks rock tops as drivable and never labels anything non-drivable; obstacles come from geometry.
 - Localization drifts about 0.5–0.9% of the distance driven (FAST-LIO + EKF): a known issue.
 - Radar (the model's third input) is not simulated.
+
+## Licence
+
+The code written for this project (`scripts/`, `robot/`, `tests/`, `docs/` and `ros_ws/src/husky_isaac_bridge`) is under the **Apache License 2.0** ([`LICENSE`](LICENSE)). Packages in `ros_ws/src/` that come from other projects keep their own licences; the root `LICENSE` does not relicense them.
+
+| Package | Licence | Source |
+| --- | --- | --- |
+| `fast_lio` | **GPL-2.0** ([its LICENSE](ros_ws/src/fast_lio/LICENSE); its package.xml says BSD, the LICENSE file applies) | FAST-LIO, HKU MARS Lab |
+| `livox_ros_driver2` (message definitions only) | MIT | Livox-SDK/livox_ros_driver2 |
+| `m-explore-ros2` | BSD ([its LICENSE](ros_ws/src/m-explore-ros2/LICENSE)), Copyright (c) 2015-2016, Carlos Alvarez | m-explore-ros2 |
+| `husky_bringup`, `aisens_projection` | Apache-2.0 | husky-bot |
+| `husky_navigation`, `aisens_inference`, `model_d/config_used.py` | none declared: the husky-bot authors keep all rights; ask them before reusing | husky-bot |
+
+`robot/a300.urdf.xacro` uses, and the generated `robot/a300.urdf` contains, Clearpath Robotics' `clearpath_common` description (BSD-3-Clause, Copyright (c) 2023, clearpathrobotics). The Isaac Sim assets (trees, rocks, ground material, sky) are loaded from NVIDIA's servers and not redistributed here; their use falls under the Isaac Sim licence. The model D weights are not in this repository.
