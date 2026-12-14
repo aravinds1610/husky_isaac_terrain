@@ -710,4 +710,13 @@
     <child link="livox_imu_link"/>
     <origin rpy="0 0 0" xyz="0.011 0.02329 -0.04412"/>
   </joint>
+  <!-- Platform IMU, as the real Husky's husky_macro.urdf.xacro (CPR_IMU_XYZ/RPY default 0): the EKF's imu/data.
+       Parent chassis_link (identity to base_link): base_link is not a rigid body in the USD import, and an
+       Isaac IMU needs a rigid-body ancestor (under base_link it published nothing, 2026-12-14). -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="chassis_link"/>
+    <child link="imu_link"/>
+    <origin rpy="0 0 0" xyz="0 0 0"/>
+  </joint>
 </robot>
