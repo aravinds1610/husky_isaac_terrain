@@ -191,42 +191,56 @@ if stage:
 
     # Reachability: 0.2 m grid; a cell is blocked if the robot circle (0.6 m: half the A300 diagonal)
     # around it touches a footprint. 8-connected search from spawn to goal.
-    RES, R_ROBOT = 0.2, 0.6
+    RES, R_ROBOT, R_DRIVE = 0.2, 0.6, 1.0  # R_DRIVE: extra margin for the scripted drive route
     ng = int(size / RES)
     cs = (np.arange(ng) + 0.5) * RES - size / 2
-    blocked = np.zeros((ng, ng), bool)
-    for _, h in shapes:
-        lo, hi = h.min(0) - R_ROBOT, h.max(0) + R_ROBOT
-        i0, i1 = np.searchsorted(cs, lo[0]), np.searchsorted(cs, hi[0])
-        j0, j1 = np.searchsorted(cs, lo[1]), np.searchsorted(cs, hi[1])
-        X, Y = np.meshgrid(cs[i0:i1], cs[j0:j1])
-        P = np.c_[X.ravel(), Y.ravel()]
-        e = np.roll(h, -1, 0) - h
-        ins = (cross2(e[None], P[:, None] - h[None]) >= 0).all(1)
-        d = pt_seg(P, h, np.roll(h, -1, 0)).min(1)
-        blocked[j0:j1, i0:i1] |= ((d < R_ROBOT) | ins).reshape(X.shape)
-    blocked[[0, -1], :] = blocked[:, [0, -1]] = True  # terrain edge
     from collections import deque
     cell = lambda x, y: (int((y + size / 2) / RES), int((x + size / 2) / RES))
-    s0, g0 = cell(sx, sy), cell(gx, gy)
-    prev = {s0: None}
-    dq = deque([s0])
-    while dq and g0 not in prev:
-        c = dq.popleft()
-        for dj in (-1, 0, 1):
-            for di in (-1, 0, 1):
-                n2 = (c[0] + dj, c[1] + di)
-                if n2 not in prev and not blocked[n2]:
-                    prev[n2] = c
-                    dq.append(n2)
-    route = []
-    c = g0 if g0 in prev else None
-    while c is not None:
-        route.append(c)
-        c = prev[c]
+
+    def grid_route(r):  # -> (cells spawn->goal, [] if none; blocked grid)
+        blocked = np.zeros((ng, ng), bool)
+        for _, h in shapes:
+            lo, hi = h.min(0) - r, h.max(0) + r
+            i0, i1 = np.searchsorted(cs, lo[0]), np.searchsorted(cs, hi[0])
+            j0, j1 = np.searchsorted(cs, lo[1]), np.searchsorted(cs, hi[1])
+            X, Y = np.meshgrid(cs[i0:i1], cs[j0:j1])
+            P = np.c_[X.ravel(), Y.ravel()]
+            e = np.roll(h, -1, 0) - h
+            ins = (cross2(e[None], P[:, None] - h[None]) >= 0).all(1)
+            d = pt_seg(P, h, np.roll(h, -1, 0)).min(1)
+            blocked[j0:j1, i0:i1] |= ((d < r) | ins).reshape(X.shape)
+        blocked[[0, -1], :] = blocked[:, [0, -1]] = True  # terrain edge
+        s0, g0 = cell(sx, sy), cell(gx, gy)
+        prev = {s0: None}
+        dq = deque([s0])
+        while dq and g0 not in prev:
+            c = dq.popleft()
+            for dj in (-1, 0, 1):
+                for di in (-1, 0, 1):
+                    n2 = (c[0] + dj, c[1] + di)
+                    if n2 not in prev and not blocked[n2]:
+                        prev[n2] = c
+                        dq.append(n2)
+        route = []
+        c = g0 if g0 in prev else None
+        while c is not None:
+            route.append(c)
+            c = prev[c]
+        return route[::-1], blocked
+
+    route, blocked = grid_route(R_ROBOT)
     check("robot-sized route spawn -> goal", bool(route),
           f"{np.linalg.norm(np.diff(np.array(route), axis=0), axis=1).sum() * RES if route else 0:.0f} m grid route ({math.dist((sx, sy), (gx, gy)):.0f} m straight), "
           f"{blocked.mean() * 100:.1f}% of the area blocked for the robot centre")
+    # Route for the scripted drive (run_sim.py --drive): 1.0 m from every footprint, world x,y in metres
+    drive, _ = grid_route(R_DRIVE)
+    check("drive route (1.0 m margin) spawn -> goal", bool(drive), f"{len(drive)} cells")
+    if drive:
+        import json
+        xy = [[round(float(cs[i]), 2), round(float(cs[j]), 2)] for j, i in drive]
+        out_json = Path(__file__).resolve().parent.parent / "worlds" / "drive_route.json"
+        out_json.write_text(json.dumps({"res": RES, "margin": R_DRIVE, "xy": xy}))
+        print(f"[info] drive route saved: {out_json}")
     try:  # top-down map for a visual check: obstacles black, robot-blocked grey, route red
         from PIL import Image
         img = np.full((ng, ng, 3), 255, np.uint8)

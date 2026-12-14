@@ -26,6 +26,17 @@ ap.add_argument("--height", type=int, default=0, help="override camera height fo
 ap.add_argument("--gate-step", type=int, default=0,
                 help="test: rate-limit via the render pipeline's IsaacSimulationGate step (NVIDIA "
                      "camera_periodic.py pattern) instead of the helpers' frameSkipCount")
+ap.add_argument("--render-hz", type=int, default=60,
+                help="rendered frames per sim second (physics stays 240 Hz). 10 = one render per camera/"
+                     "LiDAR output, leaves the GPU free for model D (2026-12-14: model 243 ms alone, "
+                     "3774 ms beside the 60 Hz sim)")
+ap.add_argument("--drive", action="store_true",
+                help="scripted drive along worlds/drive_route.json (written by check_world.py), steered "
+                     "with the ground-truth pose; logs the true Livox IMU pose to --gt-csv")
+ap.add_argument("--drive-start", type=float, default=15.0, help="sim seconds parked before driving")
+ap.add_argument("--drive-dist", type=float, default=40.0, help="metres of the route to drive")
+ap.add_argument("--speed", type=float, default=0.5, help="m/s")
+ap.add_argument("--gt-csv", default="", help="ground-truth log: sim time, IMU x y z qw qx qy qz")
 args, _ = ap.parse_known_args()
 
 app = SimulationApp({"headless": args.headless, "width": 1280, "height": 800})
@@ -58,6 +69,17 @@ if args.width and args.height:  # in-memory override, the world file keeps its r
     og.Controller.attribute(f"{GRAPH_PATH}/renderProduct.inputs:height").set(args.height)
     print(f"[run] camera resolution overridden to {args.width}x{args.height} for this run")
 
+if args.render_hz != 60:  # in-memory: app dt and the camera helpers' skip count follow the render rate
+    import omni.graph.core as og
+    from isaacsim.core.rendering_manager import RenderingManager
+    from ros_graph import CAM_HZ
+    if args.render_hz % CAM_HZ:
+        print(f"[run] --render-hz must be a multiple of {CAM_HZ}"); sys.stdout.flush(); os._exit(1)
+    RenderingManager.set_dt(1.0 / args.render_hz)
+    for n in ("rgb", "depth", "info"):
+        og.Controller.attribute(f"{GRAPH_PATH}/{n}.inputs:frameSkipCount").set(args.render_hz // CAM_HZ - 1)
+    print(f"[run] rendering {args.render_hz} frames per sim second (camera skip {args.render_hz // CAM_HZ - 1})")
+
 timeline = omni.timeline.get_timeline_interface()
 timeline.play()
 print("[run] playing" + (f" for {args.duration:.0f} s" if args.duration else ""))
@@ -83,12 +105,23 @@ if args.gate_step:
         print(f"[run] gate {name}: {path} step {og.Controller.attribute(path + '.inputs:step').get()}")
     sys.stdout.flush()
 
+drive = None
+if args.drive:
+    from drive import RouteDriver
+    drive = RouteDriver(stage, args.drive_start, args.drive_dist, args.speed, args.gt_csv)
+    app.update()
+    drive.attach()
+
 t0 = time.time()
 while app.is_running():
     app.update()
+    if drive is not None:
+        drive.step()
     if args.duration and time.time() - t0 > args.duration:
         break
 timeline.stop()
+if drive is not None:
+    drive.close()
 print(f"[run] stopped after {time.time() - t0:.0f} s")
 sys.stdout.flush()
 os._exit(0)
