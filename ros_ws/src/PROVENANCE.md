@@ -11,3 +11,6 @@ Changes:
 - aisens_inference/aisens_inference/fusion_node.py: new parameter lidar_to_cam (16 values). When set, clouds are
   moved into the nominal mounting with that known transform (same idea as rectify_lidar). The sim sets it from
   its URDF, because the sim's Livox sits at the real URDF pose, which differs from T_LIDAR_TO_CAM by about 9 cm.
+- husky_isaac_bridge/config/localization.yaml, twist_mux.yaml (phase 4a): copies of husky_nav_ws husky_control/config
+  (not in the zip); only change: use_sim_time true. base_controller (new) replaces husky_velocity_controller
+  (ros2_control diff_drive) with the same topics and control.yaml values; launch/base.launch.py starts the sim base.

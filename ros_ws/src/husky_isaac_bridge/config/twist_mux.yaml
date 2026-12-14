@@ -1,0 +1,24 @@
+twist_mux:
+  ros__parameters:
+    # Jazzy twist_mux (>= 4.4) defaults to TwistStamped in and out; this stack is
+    # plain Twist end to end. Humble ignores the parameter.
+    use_sim_time: true  # sim (husky_isaac_terrain)
+    use_stamped: false
+    topics:
+      joy:
+        topic   : joy_teleop/cmd_vel
+        timeout : 0.5
+        priority: 10
+      interactive_marker:
+        topic   : twist_marker_server/cmd_vel
+        timeout : 0.5
+        priority: 8
+      navigation:
+        topic   : cmd_vel
+        timeout : 1.0
+        priority: 5
+    locks:
+      e_stop:
+        topic   : e_stop
+        timeout : 0.0
+        priority: 255

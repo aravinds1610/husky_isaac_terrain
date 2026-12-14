@@ -1,0 +1,53 @@
+ekf_node:
+  ros__parameters:
+    # Real robot default. control.launch.py overrides this from its
+    # use_sim_time argument, which the sim sets to true. Left as `true` here it
+    # was a trap for anyone running ekf_node against this file directly: with no
+    # /clock the node freezes at t=0 and publishes no odom->base_link at all.
+    use_sim_time: true  # sim (husky_isaac_terrain): Isaac /clock
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    two_d_mode: true
+
+    frequency: 30.0
+    # Publish the fused wheel+IMU odom->base_link TF (diff_drive's raw wheel-odom
+    # TF is disabled in control.yaml). IMU yaw greatly reduces skid-steer drift.
+    publish_tf: true
+
+    odom0: husky_velocity_controller/odom
+    odom0_config: [false, false, false,
+                  false, false, false,
+                  true, true, true,
+                  false, false, true,
+                  false, false, false]
+    odom0_differential: false
+    odom0_queue_size: 10
+
+    imu0: imu/data
+    imu0_config: [false, false, false,
+                  true, true, true,
+                  false, false, false,
+                  true, true, true,
+                  false, false, false]
+    imu0_differential: true
+    imu0_queue_size: 10
+    imu0_remove_gravitational_acceleration: true
+
+    # FAST-LIO's LiDAR-inertial odometry matches ground truth far better than
+    # wheel odom. Fused here as an absolute x/y/yaw pose correction.
+    # Not /Odometry directly - that is the pose of the LiDAR IMU (`body`), which
+    # sits on the sensor arch ~0.26 m behind base_link, so raw it reads turning
+    # in place as translation (and, were the LiDAR mounted turned, forward
+    # driving as something else). husky_bringup's lio_base_odom
+    # (started by fast_lio.launch.py) republishes it at base_link in `odom` and
+    # publishes the matching odom->camera_init static.
+    odom1: /odometry/lio
+    odom1_config: [true, true, false,
+                  false, false, true,
+                  false, false, false,
+                  false, false, false,
+                  false, false, false]
+    odom1_differential: false
+    odom1_queue_size: 10
