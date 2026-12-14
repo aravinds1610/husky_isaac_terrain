@@ -24,6 +24,10 @@ URDF = ROOT / "robot" / "a300.urdf"
 NAV_PARAMS = WS_SRC / "husky_navigation" / "config" / "navigation_params.yaml"
 SIM_PROJECTION_PARAMS = WS_SRC / "aisens_projection" / "config" / "oak_isaac.yaml"
 WORLD = ROOT / "worlds" / "terrain.usd"
+# Model D's weights are not public (git-ignored); tests that need them skip when they are absent.
+WEIGHTS = [MODEL_DIR / "model.pth", MODEL_DIR / "memory_bank.pt"]
+needs_weights = pytest.mark.skipif(not all(w.exists() for w in WEIGHTS),
+                                   reason="model D weights (model_d/model.pth, memory_bank.pt) not present")
 
 for p in (WS_SRC / "aisens_inference", WS_SRC / "aisens_projection", ROOT / "scripts"):
     sys.path.insert(0, str(p))
@@ -85,6 +89,8 @@ def aisens():
 
 @pytest.fixture(scope="session")
 def ckpt(aisens):
+    if not all(w.exists() for w in WEIGHTS):
+        pytest.skip("model D weights (model_d/model.pth, memory_bank.pt) not present")
     torch = aisens[1]
     return torch.load(MODEL_DIR / "model.pth", map_location="cpu", weights_only=True)
 

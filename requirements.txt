@@ -1,0 +1,8 @@
+# Python packages for the tests and model D, installed into a venv that can also see the system's
+# ROS 2 packages (rclpy etc.):
+#   python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt
+# The rest comes from Ubuntu 24.04 (apt):
+#   python3-numpy python3-scipy python3-pytest python3-pil python3-yaml python3-opencv
+torch==2.15.0
+torchvision==0.29.2
+usd-core==26.11   # pxr, for the world checks in tests/test_sim_contracts.py

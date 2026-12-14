@@ -6,7 +6,7 @@ import time
 import numpy as np
 import pytest
 
-from conftest import CORE, MODEL_DIR, ROOT
+from conftest import CORE, MODEL_DIR, ROOT, needs_weights
 from test_model_d import SIM_FRAME, synthetic_body_cloud
 
 SIM_STAMP = 12.3  # sim time: seconds since Play
@@ -52,6 +52,7 @@ def ros():
     rclpy.shutdown()
 
 
+@needs_weights
 def test_fusion_node_end_to_end(ros, fk):
     """Image (1280x800 rgb8, sim frame) + body cloud in, /perception/mask out, meeting the projection
     contract: mono8 0/255, same size and header as the image (Table B.1). The LiDAR reaches the model

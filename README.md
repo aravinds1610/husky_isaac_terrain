@@ -29,18 +29,43 @@ Isaac Sim (worlds/terrain.usd)                 husky_isaac_bridge              r
 
 ## Quick start
 
-Source ROS 2 Jazzy. The model D weights (`model_d/model.pth`, `memory_bank.pt`) are git-ignored; copy them from the husky project.
+**You need:** Ubuntu 24.04, ROS 2 Jazzy, an NVIDIA GPU (tested on an 8 GB RTX 4060 Laptop), and Isaac Sim 6.2 installed so that `~/isaacsim/python.sh` exists (a symlink to the install folder is enough). The scripts use that path.
+
+**Model D weights are not public.** `model_d/model.pth` and `memory_bank.pt` are git-ignored, so without them you run the stack with geometry-only obstacle detection (step 6), and the tests that need the weights are skipped.
 
 ```bash
-cd ros_ws && colcon build --symlink-install && cd ..
+# 1. ROS dependencies. rosdep reports husky_description and husky_base as missing:
+#    they are used only on the real robot, so ignore those two.
+source /opt/ros/jazzy/setup.bash
+rosdep install --from-paths ros_ws/src --ignore-src -r -y
+
+# 2. Clearpath's robot description (cloned into third_party/ at the tested commit)
+robot/setup_third_party.sh
+
+# 3. Robot model: xacro -> robot/a300.urdf -> robot/usd/ (Isaac Sim, headless)
+robot/gen_urdf.sh
+~/isaacsim/python.sh scripts/import_robot.py
+
+# 4. World: build it, check every gap fits the robot, render the reference views
 ~/isaacsim/python.sh scripts/build_world.py     # -> worlds/terrain.usd
 ~/isaacsim/python.sh scripts/check_world.py     # exit 0 = all world checks pass
-scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz; Nav2 drives spawn -> goal
+~/isaacsim/python.sh scripts/render_views.py    # -> renders/*.png (the tests use renders/oak_pov.png)
+
+# 5. Build the ROS workspace and source it (in every new terminal)
+(cd ros_ws && colcon build --symlink-install)
+source ros_ws/install/setup.bash
+
+# 6. Run: Isaac (ChaseCam view) + RViz; Nav2 drives from spawn to goal
+MODEL=model:=false scripts/watch_nav.sh         # without the weights: no model D
+scripts/watch_nav.sh                            # with the weights in model_d/
+
+# 7. Tests (run after step 4; they read worlds/terrain.usd and renders/oak_pov.png)
+python3 -m venv --system-site-packages .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest tests                # model D + sim/stack contracts
 python3 -m pytest ros_ws/src/husky_isaac_bridge/test
 ```
 
-`watch_nav.sh` starts the sim, the full stack and `nav_check.py`. The check sends the goals in 25 m legs and judges each leg against Isaac's ground truth: distance to the goal, closest approach to any obstacle, and localization error.
+Run steps 1–5 once. `watch_nav.sh` starts the sim, the full stack and `nav_check.py`. The check sends the goals in 25 m legs and judges each leg against Isaac's ground truth: distance to the goal, closest approach to any obstacle, and localization error. Results land in `/tmp/husky_watch/` (`check.log`, `nav_path.png`).
 
 ## Results
 

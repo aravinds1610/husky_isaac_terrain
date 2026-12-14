@@ -6,12 +6,12 @@ recordings/
 *.db3
 
 # Model D weights (data; model.pth is over GitHub's 100 MB limit).
-# Copy model.pth and memory_bank.pt into model_d/ from the husky project.
+# Not public: without them, run MODEL=model:=false scripts/watch_nav.sh (see README).
 model_d/*.pth
 model_d/*.pt
 
 # Clearpath description, a separate clone used by robot/gen_urdf.sh:
-#   git clone -b jazzy https://github.com/clearpathrobotics/clearpath_common.git third_party/clearpath_common
+#   robot/setup_third_party.sh clones it and builds third_party/ament_prefix
 #   (tested at 3ef850050f5b55a4b6672e94fee2fa372be74405)
 third_party/
 
