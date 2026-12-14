@@ -16,6 +16,7 @@ Odometry:    pose integrated from wheel POSITION deltas (open_loop false), twist
 import math
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
@@ -152,7 +153,14 @@ class BaseController(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(BaseController())
+    node = BaseController()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass  # Ctrl-C / launch shutdown: exit 0, no traceback
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

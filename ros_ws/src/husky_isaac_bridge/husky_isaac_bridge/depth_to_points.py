@@ -16,6 +16,7 @@ Out: /oak/points             xyz float32, every `decimation`-th pixel in both di
 """
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener
@@ -96,7 +97,14 @@ class DepthToPoints(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(DepthToPoints())
+    node = DepthToPoints()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass  # Ctrl-C / launch shutdown: exit 0, no traceback
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

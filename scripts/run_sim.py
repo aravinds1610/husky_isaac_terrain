@@ -26,10 +26,11 @@ ap.add_argument("--height", type=int, default=0, help="override camera height fo
 ap.add_argument("--gate-step", type=int, default=0,
                 help="test: rate-limit via the render pipeline's IsaacSimulationGate step (NVIDIA "
                      "camera_periodic.py pattern) instead of the helpers' frameSkipCount")
-ap.add_argument("--render-hz", type=int, default=60,
-                help="rendered frames per sim second (physics stays 240 Hz). 10 = one render per camera/"
-                     "LiDAR output, leaves the GPU free for model D (2026-12-14: model 243 ms alone, "
-                     "3774 ms beside the 60 Hz sim)")
+ap.add_argument("--render-hz", type=int, default=30,
+                help="rendered frames per sim second (physics stays 240 Hz; the world file is baked for 60). "
+                     "30 (default): camera and LiDAR keep 10 Hz and 1525 points per scan, and the sim runs "
+                     "0.41x real time instead of 0.29x with the full stack headless (2026-12-14). Below 30 "
+                     "does not help: Isaac still steps 1/30 s per frame (10 gave 30 Hz camera output)")
 ap.add_argument("--drive", action="store_true",
                 help="scripted drive along worlds/drive_route.json (written by check_world.py), steered "
                      "with the ground-truth pose; logs the true Livox IMU pose to --gt-csv")
@@ -69,7 +70,7 @@ if args.width and args.height:  # in-memory override, the world file keeps its r
     og.Controller.attribute(f"{GRAPH_PATH}/renderProduct.inputs:height").set(args.height)
     print(f"[run] camera resolution overridden to {args.width}x{args.height} for this run")
 
-if args.render_hz != 60:  # in-memory: app dt and the camera helpers' skip count follow the render rate
+if args.render_hz != 60:  # differs from the world file's 60: in-memory: app dt and the camera helpers' skip count follow the render rate
     import omni.graph.core as og
     from isaacsim.core.rendering_manager import RenderingManager
     from ros_graph import CAM_HZ
@@ -79,6 +80,16 @@ if args.render_hz != 60:  # in-memory: app dt and the camera helpers' skip count
     for n in ("rgb", "depth", "info"):
         og.Controller.attribute(f"{GRAPH_PATH}/{n}.inputs:frameSkipCount").set(args.render_hz // CAM_HZ - 1)
     print(f"[run] rendering {args.render_hz} frames per sim second (camera skip {args.render_hz // CAM_HZ - 1})")
+
+if not args.headless:  # GUI: the viewport follows the robot through the world's ChaseCam (camera menu to switch)
+    from omni.kit.viewport.utility import get_active_viewport
+    chase = next((q.GetPath() for q in stage.Traverse() if q.GetName() == "ChaseCam"), None)
+    vp = get_active_viewport()
+    if chase is not None and vp is not None:
+        vp.camera_path = chase
+        print(f"[run] viewport camera: {vp.camera_path}")
+    else:
+        print("[run] ChaseCam or viewport not found: free viewport camera")
 
 timeline = omni.timeline.get_timeline_interface()
 timeline.play()

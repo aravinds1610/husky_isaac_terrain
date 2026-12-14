@@ -30,8 +30,14 @@ def generate_launch_description():
         Node(package='husky_isaac_bridge', executable='depth_to_points', parameters=[{'decimation': 4}, sim]),
         Node(package='aisens_inference', executable='fusion_node', name='aisens_fusion_node',
              prefix=str(REPO / '.venv' / 'bin' / 'python'),
+             # model D runs on the CPU (fusion_isaac.yaml device): 8 torch threads measured fastest
+             # (300 ms/frame; 16 threads 356 ms)
+             additional_env={'OMP_NUM_THREADS': '8'},
              parameters=[str(share / 'config' / 'fusion_isaac.yaml'),
                          {'model_dir': str(REPO / 'model_d'), 'core_path': str(infer / 'core')}, sim],
+             condition=IfCondition(LaunchConfiguration('model'))),
+        # for viewing only: the mask drawn on the camera frame it was computed from (/perception/overlay)
+        Node(package='husky_isaac_bridge', executable='mask_overlay',
              condition=IfCondition(LaunchConfiguration('model'))),
         Node(package='aisens_projection', executable='semantic_projection', name='semantic_projection',
              parameters=[str(proj / 'config' / 'oak_isaac.yaml'), sim]),

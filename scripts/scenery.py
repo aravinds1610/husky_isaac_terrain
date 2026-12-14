@@ -46,12 +46,20 @@ ROCKS = [f"Rocks/rock_small_{i:02d}.usda" for i in range(1, 16)]
 ROCK_SIZE = (0.5, 1.8)   # m, longest horizontal side after scaling
 
 
-def asset_points(url):
-    """All mesh points of an asset in metres (asset frame), for colliders and sizing."""
+def asset_points(url, skip_instancers=False):
+    """All mesh points of an asset in metres (asset frame), for colliders and sizing.
+
+    skip_instancers drops meshes under a UsdGeom.PointInstancer. Those are prototypes (the NVIDIA trees'
+    leaf branches): the renderer copies them up into the crown, but read as plain meshes they sit at their
+    own origin, often at ground level metres from the trunk. A collider built from them is an invisible
+    wall no sensor sees (Tree_27 contact, 2026-12-14)."""
     st = Usd.Stage.Open(url)
     mpu = UsdGeom.GetStageMetersPerUnit(st)
+    inst = [p.GetPath() for p in st.Traverse(Usd.TraverseInstanceProxies()) if p.IsA(UsdGeom.PointInstancer)]
     pts = []
     for p in st.Traverse(Usd.TraverseInstanceProxies()):
+        if skip_instancers and any(p.GetPath().HasPrefix(i) for i in inst):
+            continue
         if p.IsA(UsdGeom.Mesh):
             P = np.array(UsdGeom.Mesh(p).GetPointsAttr().Get() or [], float)
             if len(P):
@@ -159,8 +167,8 @@ def add_trees(stage, placer, rng, height_at, mats):
     species = []
     for rel, w, sc in TREES:
         pts, mpu = asset_points(f"{VEG}/{rel}")
-        col = tree_collider_points(pts)
-        spacing = tree_collider_points(pts, TREE_SPACING_Z)
+        col = tree_collider_points(asset_points(f"{VEG}/{rel}", skip_instancers=True)[0])
+        spacing = tree_collider_points(pts, TREE_SPACING_Z)  # with the prototypes: keeps the world layout as it was
         r = float(np.hypot(spacing[:, 0], spacing[:, 1]).max())  # layout reach (unchanged world layout)
         species.append((rel, w, sc, mpu, col, r))
     weights = np.array([sp[1] for sp in species], float)

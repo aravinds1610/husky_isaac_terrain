@@ -34,3 +34,8 @@ Changes:
   Also general_goal_checker xy 0.25 -> 0.5 m, yaw 0.5 -> 3.14 rad: the EKF drifted 0.26-0.50 m over long runs and
   Nav2 orbited waypoints it had reached; nav_check.py judges goals on the true pose.
   Also max speed 0.5 -> 0.8 m/s (DWB max_vel_x / max_speed_xy, velocity_smoother): user asked for faster driving.
+- aisens_inference/aisens_inference/fusion_node.py (bug fix, applies to the robot too): a newer camera frame that
+  replaces one waiting for its point clouds keeps the original wait start (wait_start). Before, every new frame
+  restarted the sync_timeout (0.3 s wall) clock, so when frames arrived faster than that and the clouds lagged the
+  newest frame, the node starved: one mask a minute with model D on the CPU (2026-12-14). On the GPU the 2-3 s
+  inference hid it (no frames arrive while busy).

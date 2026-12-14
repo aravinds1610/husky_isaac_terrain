@@ -1,5 +1,5 @@
 # Sim copy of husky_navigation/config/nav2_3d.rviz (husky_isaac_terrain): /map display off (SLAM off),
-# drivable mask on, large images/clouds RELIABLE (best-effort RViz subscribers lose 1-3 MB messages).
+# mask overlay on (mask drawn on the frame it came from), large images/clouds RELIABLE (best-effort RViz subscribers lose 1-3 MB messages).
 Panels:
 - Class: rviz_common/Displays
   Help Height: 78
@@ -198,9 +198,18 @@ Visualization Manager:
     Normalize Range: true
   - Class: rviz_default_plugins/Image
     Name: Drivable mask
-    Enabled: true
+    Enabled: false
     Topic:
       Value: /perception/mask
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Normalize Range: true
+  - Class: rviz_default_plugins/Image
+    Name: Mask overlay (in sync)
+    Enabled: true
+    Topic:
+      Value: /perception/overlay
       Depth: 5
       Durability Policy: Volatile
       Reliability Policy: Reliable

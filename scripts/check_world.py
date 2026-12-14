@@ -288,6 +288,10 @@ if stage:
     check("IMU on livox_imu_link", imu is not None and imu.GetTypeName() == "IsaacImuSensor"
           and imu.GetParent().GetName() == "livox_imu_link",
           f"{imu.GetPath() if imu else None} type {imu.GetTypeName() if imu else None}")
+    chase = next((q for q in Usd.PrimRange(stage.GetPrimAtPath("/World/Husky"), Usd.TraverseInstanceProxies())
+                  if q.GetName() == "ChaseCam"), None)
+    check("ChaseCam on the robot", chase is not None and chase.GetTypeName() == "Camera"
+          and chase.GetParent().GetName() == "chassis_link", f"{chase.GetPath() if chase else None}")
     pimu = sensors.get("PlatformImu")
     check("platform IMU on imu_link", pimu is not None and pimu.GetTypeName() == "IsaacImuSensor"
           and pimu.GetParent().GetName() == "imu_link", f"{pimu.GetPath() if pimu else None}")

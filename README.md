@@ -23,10 +23,11 @@ Source ROS 2 Jazzy first.
 ~/isaacsim/python.sh scripts/run_sim.py         # OAK-D 1280x800 + /clock on ROS 2
 cd ros_ws && colcon build --symlink-install
 scripts/lio_drive_test.sh OUTDIR 240 --drive --drive-dist 40   # FAST-LIO vs ground truth
+scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, Nav2 drives spawn -> goal
 .venv/bin/python -m pytest tests -v
 ```
 
-`FUSION=1` on the drive test also runs model D, with a GPU memory watchdog (8 GB VRAM).
+`run_sim.py` renders 30 frames per sim second by default. Model D runs on the CPU, which leaves the GPU to Isaac.
 
 ## Topics
 
@@ -36,11 +37,12 @@ scripts/lio_drive_test.sh OUTDIR 240 --drive --drive-dist 40   # FAST-LIO vs gro
 ## Status
 
 - **Done:** world, A300 import, OAK-D at the real pose, simulated Mid-360 + IMU, FAST-LIO with the real config, model D on live sim data.
-- **Phase 4 (in progress), Nav2 drives the robot:**
+- **Phase 4, Nav2 drives the robot:**
   - 4a: base controller (`cmd_vel` → wheels, wheel odometry), platform IMU, EKF, twist_mux
   - 4b: model D → `aisens_projection` → semantic costmap, `/scan`
-  - 4c: SLAM + Nav2 to goals through the obstacles
+  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached, one scrape with a rock still open
   - 4d: port fixes from the Gazebo worktree
+  - Issues found and fixed, plus the open ones: [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md)
 - **Later:** radar.
 
 ## Known limits
@@ -48,3 +50,4 @@ scripts/lio_drive_test.sh OUTDIR 240 --drive --drive-dist 40   # FAST-LIO vs gro
 - The Mid-360 is an approximation: 40 fixed scan lines, not Livox's rosette pattern, and no range noise.
 - Depth is exact render depth, with no stereo noise.
 - `scripts/drive.py` is a test harness that steers from the true pose; it is not navigation.
+- The sim runs at about 0.4x real time with the full stack. SLAM is off in the sim (static map -> odom).

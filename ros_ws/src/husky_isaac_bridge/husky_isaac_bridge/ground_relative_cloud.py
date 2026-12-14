@@ -12,6 +12,7 @@ Out: cloud_out  (default /cloud_ground_relative), frame target_frame (base_footp
 """
 import numpy as np
 import rclpy
+from rclpy.executors import ExternalShutdownException
 import sensor_msgs_py.point_cloud2 as pc2
 from rclpy.duration import Duration
 from rclpy.node import Node
@@ -92,7 +93,14 @@ class GroundRelativeCloud(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(GroundRelativeCloud())
+    node = GroundRelativeCloud()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass  # Ctrl-C / launch shutdown: exit 0, no traceback
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

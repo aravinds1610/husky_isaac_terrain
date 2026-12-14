@@ -2,7 +2,8 @@
 # model_dir and core_path are passed by the launch file (absolute paths of this machine).
 aisens_fusion_node:
   ros__parameters:
-    device: cuda:0
+    device: cpu               # was cuda:0. On the 8 GB GPU beside Isaac it took 2.3-3.2 s per frame and halved the
+                              # sim's speed; on the CPU 300 ms (8 threads) and the GPU is left to Isaac (2026-12-14)
     use_radar: false          # radar is a later, separate phase
     use_lidar: true
     rectify_lidar: false      # sim stamps would pick a real recording period's correction

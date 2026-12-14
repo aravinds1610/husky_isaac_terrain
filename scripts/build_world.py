@@ -152,6 +152,7 @@ def add_robot(stage):
     robot.AddTranslateOp().Set(Gf.Vec3d(SPAWN_XY[0], SPAWN_XY[1], -zmin + ROBOT_DROP))
     robot.AddRotateZOp().Set(SPAWN_YAW)
     add_oak_camera(stage)
+    add_chase_camera(stage)
     add_lidar_imu(stage)
 
 
@@ -195,6 +196,23 @@ def add_oak_camera(stage):
     cam.CreateFocalLengthAttr(CAM_FX * CAM_H_APERTURE / CAM_RES[0])
     cam.CreateClippingRangeAttr(Gf.Vec2f(0.2, 1000.0))  # near 0.2 m as Gazebo
     cam.GetPrim().SetCustomDataByKey("oak:resolution", Gf.Vec2i(*CAM_RES))
+
+
+def add_chase_camera(stage, back=4.0, up=2.2, pitch_deg=20.0):
+    """Viewport-only 'ChaseCam' riding on chassis_link: `back` m behind, `up` m above, pitched down. Pick it in the
+    viewport's camera menu to follow the robot. No render product uses it, so it costs nothing unless viewed."""
+    import math
+    cam = UsdGeom.Camera.Define(stage, robot_link(stage, "chassis_link").GetPath().AppendChild("ChaseCam"))
+    p = math.radians(pitch_deg)
+    fwd = Gf.Vec3d(math.cos(p), 0.0, -math.sin(p))          # view direction in chassis_link (x forward, z up)
+    upv = Gf.Vec3d(math.sin(p), 0.0, math.cos(p))
+    z_cam, y_cam = -fwd, upv                                 # USD camera looks down -Z with +Y up
+    x_cam = Gf.Cross(y_cam, z_cam)
+    m = Gf.Matrix4d(x_cam[0], x_cam[1], x_cam[2], 0, y_cam[0], y_cam[1], y_cam[2], 0,
+                    z_cam[0], z_cam[1], z_cam[2], 0, -back, 0.0, up, 1)  # USD row-vector convention
+    cam.AddTransformOp().Set(m)
+    cam.CreateFocalLengthAttr(18.0)
+    cam.CreateClippingRangeAttr(Gf.Vec2f(0.1, 1000.0))
 
 
 def main():

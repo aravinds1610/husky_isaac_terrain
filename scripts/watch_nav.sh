@@ -4,8 +4,8 @@
 # true pose. Close nothing by hand: the script stops everything when the run ends (or press Ctrl+C here).
 #
 # Usage: scripts/watch_nav.sh [OUTDIR]        (default /tmp/husky_watch; results in OUTDIR/check.log, nav_path.png)
-# GPU: the Isaac window costs ~1-2 GB more than headless (headless peak 5.7 of 8 GB). If memory runs short,
-# run with MODEL=model:=false (drops model D, ~0.5 GB; also the sim runs faster without it).
+# The Isaac viewport starts on the robot's ChaseCam (switch in the viewport's camera menu). Model D runs on the
+# CPU (config/fusion_isaac.yaml), so the GPU is Isaac's alone; MODEL=model:=false runs without model D.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-/tmp/husky_watch}

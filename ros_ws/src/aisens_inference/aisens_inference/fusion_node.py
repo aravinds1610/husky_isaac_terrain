@@ -236,14 +236,21 @@ class FusionNode(Node):
 
     def on_image(self, msg):
         if self.new_image(msg):
-            self.pending = (image_to_bgr(msg), msg.header, time.time())  # newer frames replace older ones
+            self.pending = (image_to_bgr(msg), msg.header, self.wait_start())  # newer frames replace older ones
 
     def on_compressed(self, msg):
         if not self.new_image(msg):
             return
         img = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_COLOR)
         if img is not None:
-            self.pending = (img, msg.header, time.time())
+            self.pending = (img, msg.header, self.wait_start())
+
+    def wait_start(self):
+        """Wall time the node began waiting for a frame's point clouds. A newer frame that replaces a waiting
+        one keeps the old start: restarting it let frames arriving faster than sync_timeout (sim at 0.4x real
+        time, 0.23 s per frame) starve the node whenever the clouds lag the newest frame (one mask a minute)."""
+        pending = self.pending
+        return pending[2] if pending is not None else time.time()
 
     def covered(self, buf, t):
         """True once a message stamped at or after the frame has arrived (the window is complete)."""

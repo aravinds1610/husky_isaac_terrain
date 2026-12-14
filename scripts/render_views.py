@@ -98,6 +98,15 @@ if oak_cam is not None:
 else:
     print("[render] OakRGB camera not found"); annots["oak_pov"] = None
 
+# chase_pov: what the GUI viewport shows through the ChaseCam riding on the robot (run_sim.py starts on it)
+chase = next((q for q in stage.Traverse(Usd.TraverseInstanceProxies()) if q.GetName() == "ChaseCam"), None)
+if chase is not None:
+    a = rep.AnnotatorRegistry.get_annotator("rgb")
+    a.attach(rep.create.render_product(str(chase.GetPath()), RES))
+    annots["chase_pov"] = a
+else:
+    print("[render] ChaseCam not found"); annots["chase_pov"] = None
+
 for _ in range(WARMUP):
     app.update()
 rep.orchestrator.step(rt_subframes=8)
