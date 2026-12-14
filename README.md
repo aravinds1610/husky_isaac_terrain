@@ -22,7 +22,6 @@ Source ROS 2 Jazzy first.
 ~/isaacsim/python.sh scripts/check_world.py     # exit 0 = all checks pass
 ~/isaacsim/python.sh scripts/run_sim.py         # OAK-D 1280x800 + /clock on ROS 2
 cd ros_ws && colcon build --symlink-install
-scripts/lio_drive_test.sh OUTDIR 240 --drive --drive-dist 40   # FAST-LIO vs ground truth
 scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, Nav2 drives spawn -> goal
 .venv/bin/python -m pytest tests -v
 ```

@@ -13,7 +13,7 @@ from isaacsim.core.experimental.prims import Articulation
 from isaacsim.core.simulation_manager import SimulationManager
 from pxr import Usd, UsdGeom
 
-ROOT = "/World/Husky/Geometry/base_link/chassis_link"  # articulation root (as in sim_check.py)
+ROOT = "/World/Husky/Geometry/base_link/chassis_link"  # articulation root (as ros_graph.py)
 IMU_NAME = "livox_imu_link"
 ROUTE = Path(__file__).resolve().parent.parent / "worlds" / "drive_route.json"
 WHEEL_R = 0.1651        # m, robot/a300.urdf wheel cylinder
@@ -80,7 +80,7 @@ class RouteDriver:
         I = W @ self.T_root_imu
         if self.csv:
             self.csv.write(f"{t:.6f}," + ",".join(f"{v:.6f}" for v in (*I[:3, 3], *R_to_quat(I[:3, :3]))) + "\n")
-            self.csv.flush()  # read live by base_check.py
+            self.csv.flush()  # read live by the stack checks (stack_test.sh)
         if self.last_xy is not None:
             self.driven += float(np.linalg.norm(p[:2] - self.last_xy))
         self.last_xy = p[:2].copy()

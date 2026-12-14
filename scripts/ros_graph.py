@@ -25,7 +25,7 @@ GRAPH_PATH = "/World/ROS2"
 IMU_GRAPH_PATH = "/World/ROS2_IMU"
 LIDAR_FRAME = "livox_frame"
 FRAME_ID = "oak_rgb_camera_optical_frame"
-ARTICULATION_ROOT = "/World/Husky/Geometry/base_link/chassis_link"  # as drive.py / sim_check.py
+ARTICULATION_ROOT = "/World/Husky/Geometry/base_link/chassis_link"  # as drive.py
 RENDER_HZ = 60   # one rendered frame per physics step (dt 1/60)
 CAM_HZ = 10      # as the Gazebo sim and the OAK-D driver config (1 Hz tried 2026-12-14: same loss)
 

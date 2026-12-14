@@ -4,15 +4,11 @@ Status as of 2026-12-14 (evening). "Fixed" means a check that failed before now 
 
 ## Result
 
-Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (run 6, bag `bags/nav_run6_turnlimits`) reached all 6 goals within 0.38–0.48 m of the true pose (`scripts/nav_check.py`). Five legs were clean; the last grazed a rock (open issue 1). Video of run 5 (before the turning fix): `renders/live/nav_run5_screen.mp4`.
+Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (run 6) reached all 6 goals within 0.38–0.48 m of the true pose (`scripts/nav_check.py`). Five legs were clean; the last grazed a rock (open issue 1). Video of run 5 (before the turning fix): `renders/live/nav_run5_screen.mp4` (git-ignored, local only).
 
 ## Open
 
-1. **Lethal cells end up inside the robot's own footprint** in 13% of local costmaps (85 of 667, run 6), so the robot sometimes grazes low obstacles (run 6: Rock_113 on the final leg, after 5 clean legs). The controller only picks trajectories whose footprint is clear, so either:
-   - (a) low rocks beside the robot are first marked when it turns toward them: the LiDAR cannot see low objects within about 3.5 m, and the camera only looks ahead (this would also apply to the real robot's sensor layout); or
-   - (b) remaining slip or turn mismatch moves the robot where it did not predict.
-
-   Next test, from `bags/nav_run6_turnlimits`: for those costmaps, were the lethal cells under the footprint new in that update (a) or already there (b)?
+1. **The sim base turns too little while driving.** Run 6 still grazed a rock (Rock_113) after 5 clean legs: in 13% of local costmaps lethal cells sat inside the robot's own estimated footprint. A replay of the run showed that every one of the 12 overlap episodes started while driving at about 0.5 m/s with a turn commanded, and the robot turned far less than commanded (0.78 → 0.34, 0.94 → 0.38, 0.60 → 0.02 rad/s), so it drove straighter than Nav2 planned. Ruled out: obstacles discovered under the robot (1 of 12) and corners sweeping during in-place turns (0 of 12). `wheel_separation_multiplier` 3.45 was calibrated on in-place spins (94% there). Next step: calibrate turning while driving (arcs at 0.3–0.5 m/s), then one nav run.
 2. **Localization drift about 0.55% of distance:** the EKF (wheel odometry + FAST-LIO) is 0.6 m off after about 110 m. Within FAST-LIO's measured 0.6–0.9%.
 3. **Model D is slow at full sim speed:** about 2 s per frame on the CPU (0.41 masks per sim second), competing with CPU physics. On the GPU it is worse (4.5–7.4 s), because rendering at 1.2x keeps the GPU busy.
 4. **Model D limits:**
@@ -23,6 +19,8 @@ Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m l
 6. **FAST-LIO segfaults at every shutdown** (upstream; harmless at exit).
 
 ## Fixed
+
+The per-phase check scripts named below (base/odom/ekf/perception checks) were removed in the cleanup after phase 4; they are in git history at commit 234cb91.
 
 | Problem | Cause | Fix | Check |
 | --- | --- | --- | --- |

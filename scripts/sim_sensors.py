@@ -9,7 +9,7 @@ CAM_RES = (1280, 800)
 CAM_FX = 456.86865 * CAM_RES[0] / 768   # 761.45 px -> HFOV 1.398 rad (80.1 deg)
 CAM_H_APERTURE = 20.955  # mm (Isaac default); focal length follows from fx
 
-# base_link height above flat ground with the robot at rest (sim_check.py, 2026-12-14: root z 0.136 m)
+# base_link height above flat ground with the robot at rest (measured 2026-12-14: root z 0.136 m)
 BASE_LINK_HEIGHT = 0.136
 
 

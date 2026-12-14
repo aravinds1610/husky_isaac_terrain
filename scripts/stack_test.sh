@@ -5,7 +5,7 @@
 #   LAUNCH_i: arguments for `ros2 launch`, e.g. "husky_isaac_bridge base.launch.py"
 #   The check command sees $GT_CSV (true pose log, written by run_sim.py --gt-csv).
 #   SIM_ARGS: extra run_sim.py arguments (default: --headless --duration 1800).
-# Example: scripts/stack_test.sh /tmp/o "husky_isaac_bridge base.launch.py" -- python3 scripts/ekf_check.py --gt-csv '$GT_CSV'
+# Example: scripts/watch_nav.sh (nav_check.py against the full stack)
 # ros2 launch is started with SIGINT restored (see below), so SIGINT stops it and its nodes cleanly.
 set -u
 OUT=${1:?OUTDIR}; shift
