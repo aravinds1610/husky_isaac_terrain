@@ -40,7 +40,7 @@ scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, 
 - **Phase 4, Nav2 drives the robot:**
   - 4a: base controller (`cmd_vel` → wheels, wheel odometry), platform IMU, EKF, twist_mux
   - 4b: model D → `aisens_projection` → semantic costmap, `/scan`
-  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached at 1.2x real time; one bush contact still open
+  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached at 1.2x real time; occasional grazes of low rocks still open
   - 4d: port fixes from the Gazebo worktree
   - Issues found and fixed, plus the open ones: [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md)
 - **Later:** radar.

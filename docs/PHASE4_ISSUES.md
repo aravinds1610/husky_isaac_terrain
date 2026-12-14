@@ -4,22 +4,23 @@ Status as of 2026-12-14 (evening). "Fixed" means a check that failed before now 
 
 ## Result
 
-Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (recorded: `renders/live/nav_run5_screen.mp4`, bag `bags/nav_run5_video`) reached all 6 goals within 0.38–0.55 m of the true pose (`scripts/watch_nav.sh`, judged by `scripts/nav_check.py`). Five legs were clean; the last touched a juniper bush (open issue 1).
+Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (run 6, bag `bags/nav_run6_turnlimits`) reached all 6 goals within 0.38–0.48 m of the true pose (`scripts/nav_check.py`). Five legs were clean; the last grazed a rock (open issue 1). Video of run 5 (before the turning fix): `renders/live/nav_run5_screen.mp4`.
 
 ## Open
 
-1. **Robot crept into a juniper bush (Tree_66, final leg).** The bush was lethal in the local costmap from 2.6 m away, yet over about 50 s sim the robot's centre moved from 0.97 m to 0.32 m of its trunk. Recoveries are ruled out: both spins aborted on their own collision check. Candidates:
-   - skid-steer slip: DWB commands in-place turns and the base slides sideways while turning;
-   - Nav2's footprint check reads only the cells under the box outline, and these lethal cells were cleared and re-marked during the approach.
+1. **Lethal cells end up inside the robot's own footprint** in 13% of local costmaps (85 of 667, run 6), so the robot sometimes grazes low obstacles (run 6: Rock_113 on the final leg, after 5 clean legs). The controller only picks trajectories whose footprint is clear, so either:
+   - (a) low rocks beside the robot are first marked when it turns toward them: the LiDAR cannot see low objects within about 3.5 m, and the camera only looks ahead (this would also apply to the real robot's sensor layout); or
+   - (b) remaining slip or turn mismatch moves the robot where it did not predict.
 
-   Next test, from `bags/nav_run5_video`: compare `/cmd_vel` with the actual motion between 236 and 286 s.
-2. **Model D is slow at full sim speed:** about 2 s per frame on the CPU (0.41 masks per sim second), competing with CPU physics. On the GPU it is worse (4.5–7.4 s), because rendering at 1.2x keeps the GPU busy.
-3. **Model D limits:**
+   Next test, from `bags/nav_run6_turnlimits`: for those costmaps, were the lethal cells under the footprint new in that update (a) or already there (b)?
+2. **Localization drift about 0.55% of distance:** the EKF (wheel odometry + FAST-LIO) is 0.6 m off after about 110 m. Within FAST-LIO's measured 0.6–0.9%.
+3. **Model D is slow at full sim speed:** about 2 s per frame on the CPU (0.41 masks per sim second), competing with CPU physics. On the GPU it is worse (4.5–7.4 s), because rendering at 1.2x keeps the GPU busy.
+4. **Model D limits:**
    - it marks rock tops as drivable (1.26% of drivable points sit inside obstacle footprints);
    - it never labels anything non-drivable in range;
    - obstacles therefore come from depth/LiDAR geometry.
-4. **Low branches are visual only in the sim** (no collider), but the costmaps treat branches below 1.09 m as obstacles, as the real robot must.
-5. **FAST-LIO segfaults at every shutdown** (upstream; harmless at exit).
+5. **Low branches are visual only in the sim** (no collider), but the costmaps treat branches below 1.09 m as obstacles, as the real robot must.
+6. **FAST-LIO segfaults at every shutdown** (upstream; harmless at exit).
 
 ## Fixed
 
@@ -41,3 +42,4 @@ Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m l
 | Robot stuck under Tree_71's branches ("no valid trajectories") | the global costmap had no camera layer, so the planner routed under branches that only the local costmap saw | camera voxel layer in the global costmap too | run 5, waypoint 2: passed |
 | Sim 0.39x real time (GPU 65–95% busy) | PhysX defaults to GPU dynamics, which competes with rendering for one robot | CPU physics baked into the world | full stack 1.23x; base, odometry, EKF checks pass |
 | Wheel odometry 30 Hz instead of 50 | `/clock` once per rendered frame (30 Hz) caps sim-time timers | `/clock` every physics step (240 Hz) | odom_check 50.0 Hz |
+| Robot drove into a juniper bush (Tree_66) | DWB and the velocity smoother planned turns at 2.0 rad/s², but the base accelerates its turn rate at only 1.0 (`control.yaml`): commanded 1.0 rad/s, got 0.10–0.72. Also 0.8 m/s left too little time | turning limits 1.0 everywhere; max speed back to the real 0.5 m/s | run 6: juniper passed at 4.6 m |
