@@ -44,10 +44,9 @@ python3 -m pytest ros_ws/src/husky_isaac_bridge/test
 
 - **Navigation:** Nav2 crosses the field from spawn to goal: 6/6 legs, no contact, 0.26–0.72 m from each goal.
 - **Speed:** the sim runs at about 1.2× real time with the full stack. Physics and model D run on the CPU, which leaves the 8 GB GPU to rendering.
-- **Localization:** FAST-LIO plus the EKF drift 0.5–0.9% of the distance driven.
 - **Model D:** it labels the ground correctly from sim images. It takes about 2 s per frame on the CPU, so masks arrive about every 2 s.
 
-What went wrong on the way, and how each problem was found and fixed, is in [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md). The fixes that also apply to the real robot are marked there.
+What went wrong on the way, and how each problem was found and fixed, is in [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md).
 
 ## Sim-only adaptations
 
@@ -60,4 +59,5 @@ What went wrong on the way, and how each problem was found and fixed, is in [doc
 
 - The Mid-360 is an approximation: 40 fixed scan lines, not Livox's rosette pattern, and no range noise. Depth is exact, with no stereo noise.
 - Model D marks rock tops as drivable and never labels anything non-drivable; obstacles come from geometry.
-- **Later:** radar (the model's third input).
+- Localization drifts about 0.5–0.9% of the distance driven (FAST-LIO + EKF): a known issue.
+- Radar (the model's third input) is not simulated.

@@ -1,14 +1,14 @@
 # Phase 4: issues found while bringing Nav2 into the sim
 
-Status as of 2026-12-14 (evening). "Fixed" means a check that failed before now passes; the check is named.
+Status at project close, 2026-12-14. "Fixed" means a check that failed before now passes; the check is named.
 
 ## Result
 
 Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (run 7) passed all 6 legs with no contact, 0.26–0.72 m from each goal (`scripts/nav_check.py`). Video of run 5 (before the turning fix): `renders/live/nav_run5_screen.mp4` (git-ignored, local only).
 
-## Open
+## Known issues
 
-1. **Localization drift 0.5–0.7% of distance:** the EKF is 0.60 m off after about 110 m in run 6 and 0.92 m after about 128 m in run 7. Both are within FAST-LIO's measured 0.6–0.9%. Run 7 (with yaw feedback, and the EKF taking yaw rate from the IMU only) drifted more. The EKF takes position from FAST-LIO, so run-to-run variation or the harder turning shaking the LiDAR are the likelier causes; not isolated (one run each).
+1. **Localization drift (known issue):** FAST-LIO plus the EKF drift about 0.5–0.9% of the distance driven.
 2. **Model D is slow at full sim speed:** about 2 s per frame on the CPU (0.41 masks per sim second), competing with CPU physics. On the GPU it is worse (4.5–7.4 s), because rendering at 1.2x keeps the GPU busy.
 3. **Model D limits:**
    - it marks rock tops as drivable (1.26% of drivable points sit inside obstacle footprints);
