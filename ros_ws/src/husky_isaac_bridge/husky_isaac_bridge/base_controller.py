@@ -12,6 +12,9 @@ Kinematics:  left/right wheel speed = (v -/+ w * wheel_separation / 2) / wheel_r
              track is 0.562; the real robot runs 0.512, so the sim does too).
 Limits:      velocity and acceleration limits on v and w, preserve_turning_radius; cmd_vel_timeout -> zero.
 Odometry:    pose integrated from wheel POSITION deltas (open_loop false), twist from the wheel velocities.
+Yaw feedback (sim only, yaw_rate_feedback true): a PI loop on the platform IMU's gyro (/imu/data) adds wheel
+             differential until the body turns at the commanded rate. The sim skid-steer has a dead zone while
+             driving (0.3 rad/s commanded at 0.3-0.5 m/s turned 0.04) that no fixed multiplier can fix.
 """
 import math
 
@@ -21,7 +24,7 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import Imu, JointState
 
 LEFT = ("front_left_wheel_joint", "rear_left_wheel_joint")
 RIGHT = ("front_right_wheel_joint", "rear_right_wheel_joint")
@@ -51,6 +54,16 @@ def limit_twist(v, w, last_v, last_w, dt, lim, preserve_turning_radius=True):
     return lv, lw
 
 
+def yaw_feedback(w_cmd, w_meas, integ, dt, kp, ki, i_max):
+    """PI on yaw rate. Returns (yaw rate to send to the wheels, new integral). The integral is clamped to
+    +-i_max (anti-windup where the body cannot turn faster) and cleared when no turn is commanded."""
+    if abs(w_cmd) < 1e-3:
+        return w_cmd, 0.0
+    err = w_cmd - w_meas
+    integ = clamp(integ + err * dt, -i_max, i_max)
+    return w_cmd + kp * err + ki * integ, integ
+
+
 def wheel_speeds(v, w, sep, radius):
     """Twist -> (left, right) wheel angular speed, rad/s."""
     return (v - w * sep / 2) / radius, (v + w * sep / 2) / radius
@@ -77,6 +90,7 @@ class BaseController(Node):
              "linear_max_velocity": 1.0, "linear_max_acceleration": 1.0,
              "angular_max_velocity": 1.0, "angular_max_acceleration": 1.0,
              "preserve_turning_radius": True, "odom_frame_id": "odom", "base_frame_id": "base_link",
+             "yaw_rate_feedback": False, "yaw_kp": 1.0, "yaw_ki": 3.0, "yaw_i_max": 1.0,
              "pose_covariance_diagonal": [0.001, 0.001, 0.001, 0.001, 0.001, 0.01],
              "twist_covariance_diagonal": [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]}
         self.p = {k: self.declare_parameter(k, v).value for k, v in p.items()}
@@ -93,6 +107,9 @@ class BaseController(Node):
         self.last_wheels, self.wheel_acc = None, [0.0] * 4  # unwrapped wheel angles
         self.create_subscription(Twist, "husky_velocity_controller/cmd_vel_unstamped", self.on_cmd, rel)
         self.create_subscription(JointState, "joint_states", self.on_joints, rel)
+        self.gyro_z, self.gyro_t, self.yaw_i = 0.0, None, 0.0
+        if self.p["yaw_rate_feedback"]:
+            self.create_subscription(Imu, "imu/data", self.on_imu, rel)
         self.pub_cmd = self.create_publisher(JointState, "joint_command", rel)
         self.pub_odom = self.create_publisher(Odometry, "husky_velocity_controller/odom", rel)
         self.create_timer(1.0 / self.p["publish_rate"], self.on_timer)
@@ -101,6 +118,9 @@ class BaseController(Node):
 
     def now(self):
         return self.get_clock().now().nanoseconds * 1e-9
+
+    def on_imu(self, m):
+        self.gyro_z, self.gyro_t = m.angular_velocity.z, self.now()
 
     def on_cmd(self, m):
         self.cmd, self.cmd_t = (m.linear.x, m.angular.z), self.now()
@@ -133,7 +153,11 @@ class BaseController(Node):
         dt = 0.0 if self.out_t is None else max(0.0, t - self.out_t)
         self.out = limit_twist(v, w, *self.out, dt, self.lim, self.p["preserve_turning_radius"])
         self.out_t = t
-        wl, wr = wheel_speeds(*self.out, self.sep, self.p["wheel_radius"])
+        v_out, w_out = self.out
+        if self.p["yaw_rate_feedback"] and self.gyro_t is not None and t - self.gyro_t < 0.2:
+            w_out, self.yaw_i = yaw_feedback(w_out, self.gyro_z, self.yaw_i, dt, self.p["yaw_kp"],
+                                             self.p["yaw_ki"], self.p["yaw_i_max"])
+        wl, wr = wheel_speeds(v_out, w_out, self.sep, self.p["wheel_radius"])
         cmd = JointState(name=list(LEFT + RIGHT), velocity=[wl, wl, wr, wr])
         cmd.header.stamp = self.get_clock().now().to_msg()
         self.pub_cmd.publish(cmd)

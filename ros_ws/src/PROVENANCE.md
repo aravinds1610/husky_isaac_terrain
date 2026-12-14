@@ -12,7 +12,8 @@ Changes:
   moved into the nominal mounting with that known transform (same idea as rectify_lidar). The sim sets it from
   its URDF, because the sim's Livox sits at the real URDF pose, which differs from T_LIDAR_TO_CAM by about 9 cm.
 - husky_isaac_bridge/config/localization.yaml, twist_mux.yaml (phase 4a): copies of husky_nav_ws husky_control/config
-  (not in the zip); only change: use_sim_time true. base_controller (new) replaces husky_velocity_controller
+  (not in the zip); changes: use_sim_time true, and localization.yaml odom0 no longer fuses the wheels' yaw rate
+  (the sim skid-steer slips when turning; base_controller's sim-only yaw feedback makes the wheels' rate wrong; the IMU gives it). base_controller (new) replaces husky_velocity_controller
   (ros2_control diff_drive) with the same topics and control.yaml values; launch/base.launch.py starts the sim base.
 - m-explore-ros2/explore/src/explore.cpp (phase 4d): taken from ~/husky_nav_ws_sim (the Gazebo worktree): a frontier
   whose centroid lies under the robot is aimed at its farthest point (or blacklisted), else Nav2 reports the goal

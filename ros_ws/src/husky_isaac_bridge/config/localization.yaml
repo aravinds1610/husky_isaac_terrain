@@ -17,10 +17,12 @@ ekf_node:
     publish_tf: true
 
     odom0: husky_velocity_controller/odom
+    # SIM: no yaw rate from the wheels (was true). The sim skid-steer slips when turning and base_controller's
+    # yaw feedback adds wheel differential, so the wheels' yaw rate is not the body's; the IMU (imu0) gives it.
     odom0_config: [false, false, false,
                   false, false, false,
                   true, true, true,
-                  false, false, true,
+                  false, false, false,
                   false, false, false]
     odom0_differential: false
     odom0_queue_size: 10

@@ -1,52 +1,63 @@
 # husky_isaac_terrain
 
-Husky A300 in **Isaac Sim 6.2** with the husky-bot navigation stack and the **GAFN fusion model (model D, "AISENS")**, for terrain navigation through an obstacle field. Isaac replaces only the robot and its sensors; the ROS 2 stack above it is the real robot's code.
+A Clearpath **Husky A300** in **NVIDIA Isaac Sim 6.2**, driven by the real robot's ROS 2 Jazzy navigation stack (husky-bot) and its **GAFN fusion model (model D, "AISENS")**. The goal: test terrain navigation through an obstacle field in simulation, with the same code that runs on the robot.
 
-## Layout
+Isaac replaces only the robot and its sensors. Everything above them (FAST-LIO, the EKF, model D, Nav2) is the robot's code, with each sim-specific change listed in [`ros_ws/src/PROVENANCE.md`](ros_ws/src/PROVENANCE.md).
 
-| Path | Contents |
-| --- | --- |
-| `robot/` | A300 URDF/xacro (OAK-D and Livox at the real robot's calibrated poses), USD, approximate Mid-360 LiDAR profile |
-| `scripts/` | Headless Isaac scripts: build, check, run and drive the world, and record from it |
-| `worlds/` | `terrain.usd` (obstacle field) and the scripted test route |
-| `model_d/` | Model D config; weights (`model.pth`, `memory_bank.pt`) are git-ignored, copy them from the husky project |
-| `ros_ws/src/` | husky-bot packages (FAST-LIO, Nav2 config, `aisens_*`, explore_lite) plus `husky_isaac_bridge`; see `PROVENANCE.md` for every sim-specific change |
-| `tests/` | Unit tests for model D and the sim/stack interface contracts |
+## How it fits together
+
+```text
+Isaac Sim (worlds/terrain.usd)                 husky_isaac_bridge              robot stack (unchanged code)
+  A300 + wheels  <- /joint_command ---------- base_controller <- cmd_vel ---- Nav2 (DWB, rolling costmaps)
+                 -> /joint_states ----------> wheel odometry  -> EKF <------- FAST-LIO <- Livox CustomMsg
+  Mid-360 LiDAR  -> /livox/points_raw ------> isaac_to_livox  ------------------^
+  OAK-D RGB/depth-> /oak/rgb, /oak/stereo --> depth_to_points -> voxel layers
+                                              model D (CPU) -> /perception/mask -> semantic layer
+  platform IMU   -> /imu/data, /clock (240 Hz)
+```
+
+- **World:** a 100 × 100 m hilly field with 90 trees, 140 rocks and 10 fences, built by `scripts/build_world.py`. Spawn is at (−44, −44), the goal at (44, 44). `check_world.py` proves every gap fits the robot and a route exists.
+- **Robot:** the official A300 description, with the OAK-D and Livox Mid-360 at the real robot's calibrated poses.
+- **`husky_isaac_bridge`:** the sim stand-ins for the robot's drivers:
+  - `base_controller` replaces ros2_control's diff_drive;
+  - `isaac_to_livox` converts the LiDAR to the Livox driver's format;
+  - `depth_to_points` and `ground_relative_cloud` turn depth into point clouds;
+  - `mask_overlay` draws each mask on its camera frame;
+  - launch files for the stack and RViz.
 
 ## Quick start
 
-Source ROS 2 Jazzy first.
+Source ROS 2 Jazzy. The model D weights (`model_d/model.pth`, `memory_bank.pt`) are git-ignored; copy them from the husky project.
 
 ```bash
+cd ros_ws && colcon build --symlink-install && cd ..
 ~/isaacsim/python.sh scripts/build_world.py     # -> worlds/terrain.usd
-~/isaacsim/python.sh scripts/check_world.py     # exit 0 = all checks pass
-~/isaacsim/python.sh scripts/run_sim.py         # OAK-D 1280x800 + /clock on ROS 2
-cd ros_ws && colcon build --symlink-install
-scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, Nav2 drives spawn -> goal
-.venv/bin/python -m pytest tests -v
+~/isaacsim/python.sh scripts/check_world.py     # exit 0 = all world checks pass
+scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz; Nav2 drives spawn -> goal
+.venv/bin/python -m pytest tests                # model D + sim/stack contracts
+python3 -m pytest ros_ws/src/husky_isaac_bridge/test
 ```
 
-`run_sim.py` renders 30 frames per sim second by default. Physics and model D run on the CPU, which leaves the GPU to Isaac's rendering: the full stack runs at about 1.2x real time.
+`watch_nav.sh` starts the sim, the full stack and `nav_check.py`. The check sends the goals in 25 m legs and judges each leg against Isaac's ground truth: distance to the goal, closest approach to any obstacle, and localization error.
 
-## Topics
+## Results
 
-- `/oak/rgb/image_raw`, `/oak/rgb/camera_info`, `/oak/stereo/image_raw` (depth, 32FC1 metres), all with RELIABLE QoS
-- Livox `CustomMsg` and IMU through `isaac_to_livox`, the same format FAST-LIO reads on the real robot
+- **Navigation:** Nav2 crosses the field from spawn to goal: 6/6 legs, no contact, 0.26–0.72 m from each goal.
+- **Speed:** the sim runs at about 1.2× real time with the full stack. Physics and model D run on the CPU, which leaves the 8 GB GPU to rendering.
+- **Localization:** FAST-LIO plus the EKF drift 0.5–0.9% of the distance driven.
+- **Model D:** it labels the ground correctly from sim images. It takes about 2 s per frame on the CPU, so masks arrive about every 2 s.
 
-## Status
+What went wrong on the way, and how each problem was found and fixed, is in [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md). The fixes that also apply to the real robot are marked there.
 
-- **Done:** world, A300 import, OAK-D at the real pose, simulated Mid-360 + IMU, FAST-LIO with the real config, model D on live sim data.
-- **Phase 4, Nav2 drives the robot:**
-  - 4a: base controller (`cmd_vel` → wheels, wheel odometry), platform IMU, EKF, twist_mux
-  - 4b: model D → `aisens_projection` → semantic costmap, `/scan`
-  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached at 1.2x real time; occasional grazes of low rocks still open
-  - 4d: port fixes from the Gazebo worktree
-  - Issues found and fixed, plus the open ones: [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md)
-- **Later:** radar.
+## Sim-only adaptations
+
+- **Turning:** the sim skid-steer turns poorly (wheel slip in PhysX). `base_controller` closes the loop on the IMU's yaw rate. The EKF takes yaw rate from the IMU, not the wheels.
+- **Localization:** SLAM is off; a static map→odom transform is used, because open-field SLAM drifted 1 m. The global costmap is a 60 m rolling window.
+- **Clouds:** they are made ground-relative, because the 2-D EKF loses tilt on hills.
+- **Trees:** branches are visual only (no collider), but the costmaps treat branches below 1.09 m as obstacles, as the real robot must.
 
 ## Known limits
 
-- The Mid-360 is an approximation: 40 fixed scan lines, not Livox's rosette pattern, and no range noise.
-- Depth is exact render depth, with no stereo noise.
-- `scripts/drive.py` is a test harness that steers from the true pose; it is not navigation.
-- SLAM is off in the sim (static map -> odom). Tree branches are visual only: no collider.
+- The Mid-360 is an approximation: 40 fixed scan lines, not Livox's rosette pattern, and no range noise. Depth is exact, with no stereo noise.
+- Model D marks rock tops as drivable and never labels anything non-drivable; obstacles come from geometry.
+- **Later:** radar (the model's third input).

@@ -17,6 +17,13 @@ base_controller:
     angular_max_velocity: 1.0
     angular_max_acceleration: 1.0
     preserve_turning_radius: true
+    # SIM: PI loop on /imu/data yaw rate (base_controller.py). Measured 2026-12-14, wheels tracking their targets
+    # exactly: at 0.3-0.5 m/s a 0.3 rad/s turn gave 0.04 (dead zone) and no command beat ~0.45 rad/s (wheel slip).
+    # The multiplier above stays as feed-forward (in place 90-100% at 0.3-0.6 rad/s). The real robot: false.
+    yaw_rate_feedback: true
+    yaw_kp: 1.0
+    yaw_ki: 3.0
+    yaw_i_max: 1.0
     odom_frame_id: odom
     base_frame_id: base_link
     pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]

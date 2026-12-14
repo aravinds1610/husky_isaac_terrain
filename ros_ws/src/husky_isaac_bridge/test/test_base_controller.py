@@ -1,6 +1,9 @@
 """Unit tests for base_controller's kinematics, limits and odometry (no ROS graph needed)."""
 import math
 
+import pytest
+
+from husky_isaac_bridge import base_controller as bc
 from husky_isaac_bridge.base_controller import limit_twist, odom_step, wheel_speeds
 
 SEP, R = 0.512, 0.1651
@@ -62,3 +65,25 @@ def test_odom_through_wrapped_wheel_angles():
         bc.destroy_node()
     finally:
         rclpy.shutdown()
+
+
+def test_yaw_feedback_passes_through_when_on_target():
+    w, integ = bc.yaw_feedback(0.5, 0.5, 0.0, 0.02, 1.0, 3.0, 1.0)
+    assert w == pytest.approx(0.5) and integ == pytest.approx(0.0)
+
+
+def test_yaw_feedback_pushes_harder_while_the_body_lags():
+    integ, w = 0.0, 0.0
+    for _ in range(50):  # 1 s at 50 Hz, body stuck at 0.1 rad/s for a 0.5 command
+        w, integ = bc.yaw_feedback(0.5, 0.1, integ, 0.02, 1.0, 3.0, 1.0)
+    assert w > 0.5 + 0.4          # proportional part alone
+    assert integ == pytest.approx(0.4)  # 0.4 rad/s error integrated over 1 s
+
+
+def test_yaw_feedback_integral_is_clamped_and_cleared():
+    integ = 0.0
+    for _ in range(1000):  # body cannot turn at all: integral must stop at i_max
+        _, integ = bc.yaw_feedback(1.0, 0.0, integ, 0.02, 1.0, 3.0, 1.0)
+    assert integ == pytest.approx(1.0)
+    w, integ = bc.yaw_feedback(0.0, 0.3, integ, 0.02, 1.0, 3.0, 1.0)  # no turn commanded
+    assert w == 0.0 and integ == 0.0
