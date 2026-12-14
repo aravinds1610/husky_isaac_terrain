@@ -2,6 +2,8 @@
 
 A Clearpath **Husky A300** in **NVIDIA Isaac Sim 6.2**, driven by the real robot's ROS 2 Jazzy navigation stack (husky-bot) and its **GAFN fusion model (model D, "AISENS")**. The goal: test terrain navigation through an obstacle field in simulation, with the same code that runs on the robot.
 
+![Husky A300 crossing the obstacle field: Isaac Sim chase camera (left), RViz with LiDAR, depth and costmap (right)](docs/images/nav_run_1.jpg)
+
 Isaac replaces only the robot and its sensors. Everything above them (FAST-LIO, the EKF, model D, Nav2) is the robot's code, with each sim-specific change listed in [`ros_ws/src/PROVENANCE.md`](ros_ws/src/PROVENANCE.md).
 
 ## How it fits together
@@ -45,6 +47,15 @@ python3 -m pytest ros_ws/src/husky_isaac_bridge/test
 - **Navigation:** Nav2 crosses the field from spawn to goal: 6/6 legs, no contact, 0.26–0.72 m from each goal.
 - **Speed:** the sim runs at about 1.2× real time with the full stack. Physics and model D run on the CPU, which leaves the 8 GB GPU to rendering.
 - **Model D:** it labels the ground correctly from sim images. It takes about 2 s per frame on the CPU, so masks arrive about every 2 s.
+
+Frames from a full spawn-to-goal run (Isaac chase camera on the left, RViz on the right):
+
+![Passing close to a rock](docs/images/nav_run_2.jpg)
+![Open ground between rock clusters](docs/images/nav_run_3.jpg)
+
+Model D's mask on the OAK-D image: green is drivable, red is everything else. The rock top in the corner is marked drivable, as noted under Known limits.
+
+![Model D mask overlay](docs/images/model_d_mask.jpg)
 
 What went wrong on the way, and how each problem was found and fixed, is in [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md).
 
