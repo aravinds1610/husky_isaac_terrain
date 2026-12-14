@@ -80,6 +80,7 @@ class RouteDriver:
         I = W @ self.T_root_imu
         if self.csv:
             self.csv.write(f"{t:.6f}," + ",".join(f"{v:.6f}" for v in (*I[:3, 3], *R_to_quat(I[:3, :3]))) + "\n")
+            self.csv.flush()  # read live by base_check.py
         if self.last_xy is not None:
             self.driven += float(np.linalg.norm(p[:2] - self.last_xy))
         self.last_xy = p[:2].copy()
@@ -110,5 +111,5 @@ class RouteDriver:
     def close(self):
         if self.csv:
             self.csv.close()
-        if not self.done:
+        if not self.done and math.isfinite(self.start_s):
             print(f"[drive] NOT finished: {self.driven:.1f} m driven, route index {self.idx}/{len(self.route)}")

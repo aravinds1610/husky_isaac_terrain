@@ -173,10 +173,12 @@ def add_lidar_imu(stage):
     app_utils.enable_extension("isaacsim.sensors.experimental.physics")
     app.update()
     import omni.isaac.IsaacSensorSchema as IsaacSensorSchema
-    imu = IsaacSensorSchema.IsaacImuSensor.Define(stage, robot_link(stage, "livox_imu_link").GetPath().AppendChild("Imu"))
-    for attr in (imu.CreateLinearAccelerationFilterWidthAttr(), imu.CreateAngularVelocityFilterWidthAttr(),
-                 imu.CreateOrientationFilterWidthAttr()):
-        attr.Set(1)  # no smoothing: raw readings, as a real IMU driver delivers
+    # Livox IMU (FAST-LIO) and the platform IMU at imu_link (the EKF's imu/data, as on the real Husky)
+    for link, name in (("livox_imu_link", "Imu"), ("imu_link", "PlatformImu")):
+        imu = IsaacSensorSchema.IsaacImuSensor.Define(stage, robot_link(stage, link).GetPath().AppendChild(name))
+        for attr in (imu.CreateLinearAccelerationFilterWidthAttr(), imu.CreateAngularVelocityFilterWidthAttr(),
+                     imu.CreateOrientationFilterWidthAttr()):
+            attr.Set(1)  # no smoothing: raw readings, as a real IMU driver delivers
 
 
 def add_oak_camera(stage):

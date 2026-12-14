@@ -263,7 +263,8 @@ if stage:
     types = node_types("/World/ROS2")
     need = {"isaacsim.ros2.bridge.ROS2CameraHelper", "isaacsim.ros2.bridge.ROS2CameraInfoHelper",
             "isaacsim.ros2.bridge.ROS2PublishClock", "isaacsim.core.nodes.IsaacCreateRenderProduct",
-            "isaacsim.ros2.bridge.ROS2RtxLidarHelper"}
+            "isaacsim.ros2.bridge.ROS2RtxLidarHelper", "isaacsim.ros2.bridge.ROS2SubscribeJointState",
+            "isaacsim.core.nodes.IsaacArticulationController", "isaacsim.ros2.bridge.ROS2PublishJointState"}
     check("ROS 2 graph baked in", need <= set(types), f"{len(types)} nodes: {types}")
     imu_types = node_types("/World/ROS2_IMU")
     need = {"isaacsim.core.nodes.OnPhysicsStep", "isaacsim.sensors.physics.IsaacReadIMU",
@@ -272,7 +273,7 @@ if stage:
 
     # LiDAR + IMU (Livox MID-360 stand-in) and the physics rate the IMU runs at
     sensors = {q.GetName(): q for q in Usd.PrimRange(stage.GetPrimAtPath("/World/Husky"), Usd.TraverseInstanceProxies())
-               if q.GetName() in ("Mid360", "Imu")}
+               if q.GetName() in ("Mid360", "Imu", "PlatformImu")}
     lid, imu = sensors.get("Mid360"), sensors.get("Imu")
     check("LiDAR on livox_frame", lid is not None and lid.GetTypeName() == "OmniLidar"
           and lid.GetParent().GetName() == "livox_frame",
@@ -280,6 +281,19 @@ if stage:
     check("IMU on livox_imu_link", imu is not None and imu.GetTypeName() == "IsaacImuSensor"
           and imu.GetParent().GetName() == "livox_imu_link",
           f"{imu.GetPath() if imu else None} type {imu.GetTypeName() if imu else None}")
+    pimu = sensors.get("PlatformImu")
+    check("platform IMU on imu_link", pimu is not None and pimu.GetTypeName() == "IsaacImuSensor"
+          and pimu.GetParent().GetName() == "imu_link", f"{pimu.GetPath() if pimu else None}")
+
+    def rigid_ancestor(prim):  # an Isaac IMU reads nothing without one
+        while prim and not prim.IsPseudoRoot():
+            if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                return prim.GetName()
+            prim = prim.GetParent()
+        return None
+    for name, q in (("Imu", imu), ("PlatformImu", pimu)):
+        body = rigid_ancestor(q) if q is not None else None
+        check(f"{name} under a rigid body", body is not None, f"nearest rigid body: {body}")
     hz = stage.GetPrimAtPath("/World/PhysicsScene").GetAttribute("physxScene:timeStepsPerSecond").Get()
     check("physics 240 Hz", hz == 240, f"timeStepsPerSecond {hz}")
 

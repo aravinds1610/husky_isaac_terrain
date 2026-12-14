@@ -36,7 +36,7 @@ ap.add_argument("--drive", action="store_true",
 ap.add_argument("--drive-start", type=float, default=15.0, help="sim seconds parked before driving")
 ap.add_argument("--drive-dist", type=float, default=40.0, help="metres of the route to drive")
 ap.add_argument("--speed", type=float, default=0.5, help="m/s")
-ap.add_argument("--gt-csv", default="", help="ground-truth log: sim time, IMU x y z qw qx qy qz")
+ap.add_argument("--gt-csv", default="", help="ground-truth log: sim time, IMU x y z qw qx qy qz (without --drive: log only)")
 args, _ = ap.parse_known_args()
 
 app = SimulationApp({"headless": args.headless, "width": 1280, "height": 800})
@@ -106,9 +106,11 @@ if args.gate_step:
     sys.stdout.flush()
 
 drive = None
-if args.drive:
+if args.drive or args.gt_csv:
     from drive import RouteDriver
-    drive = RouteDriver(stage, args.drive_start, args.drive_dist, args.speed, args.gt_csv)
+    # --gt-csv alone: log the true pose only, never drive (ROS commands the wheels via /joint_command)
+    start = args.drive_start if args.drive else float("inf")
+    drive = RouteDriver(stage, start, args.drive_dist, args.speed, args.gt_csv)
     app.update()
     drive.attach()
 
