@@ -16,5 +16,7 @@ setup(
     zip_safe=True,
     tests_require=['pytest'],
     entry_points={'console_scripts': ['isaac_to_livox = husky_isaac_bridge.isaac_to_livox:main',
-                                    'base_controller = husky_isaac_bridge.base_controller:main']},
+                                    'base_controller = husky_isaac_bridge.base_controller:main',
+                                    'depth_to_points = husky_isaac_bridge.depth_to_points:main',
+                                    'ground_relative_cloud = husky_isaac_bridge.ground_relative_cloud:main']},
 )

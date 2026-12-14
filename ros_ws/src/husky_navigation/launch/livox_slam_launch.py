@@ -34,6 +34,7 @@ def slam_lifecycle_manager(use_sim_time):
 def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     slam_params_file = LaunchConfiguration('slam_params_file')
+    scan_cloud = LaunchConfiguration('scan_cloud')
 
     # Launch arguments
     declare_use_sim_time_argument = DeclareLaunchArgument(
@@ -46,6 +47,12 @@ def generate_launch_description():
         default_value=os.path.join(get_package_share_directory('husky_navigation'),
                                    'config', 'slam_params.yaml'),
         description='Full path to the ROS2 parameters file for slam_toolbox')
+
+    # Sim (husky_isaac_terrain) sets this to husky_isaac_bridge's ground-relative cloud: on hilly terrain
+    # the flat base_footprint slice below sees rising slopes as walls. The real robot keeps the default.
+    declare_scan_cloud_cmd = DeclareLaunchArgument(
+        'scan_cloud', default_value='/cloud_registered_body',
+        description='PointCloud2 that pointcloud_to_laserscan slices into /scan')
 
     # Convert the LiDAR cloud to a 2D LaserScan.
     # Input is FAST-LIO's /cloud_registered_body (PointCloud2, frame `body`), not
@@ -78,7 +85,7 @@ def generate_launch_description():
             'inf_epsilon': 1.0,
         }],
         remappings=[
-            ('cloud_in', '/cloud_registered_body'),
+            ('cloud_in', scan_cloud),
             ('scan', '/scan')
         ],
         output='screen'
@@ -103,6 +110,7 @@ def generate_launch_description():
     return LaunchDescription([
         declare_use_sim_time_argument,
         declare_slam_params_file_cmd,
+        declare_scan_cloud_cmd,
         pointcloud_to_laserscan_node,
         slam_toolbox_node,
         slam_lifecycle_manager(use_sim_time),

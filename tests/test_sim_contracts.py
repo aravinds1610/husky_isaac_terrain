@@ -2,6 +2,8 @@
 
 Each test states the contract it checks. No model weights are run here; see test_model_d.py.
 """
+from pathlib import Path
+
 import numpy as np
 import pytest
 import yaml
@@ -195,3 +197,22 @@ def test_terrain_curvature_vs_semantic_height_gate():
     print(f"\n[terrain] {100 * frac:.1f} % of ground points within 4 m inside [{lo}, {hi}] m; "
           f"worst deviation from the robot's plane {worst:.2f} m")
     assert frac > 0.99, f"only {100 * frac:.1f} % of ground points pass the semantic height gate"
+
+
+def test_base_footprint_on_the_ground():
+    """base_footprint must be the ground point under base_link (husky_description, pointcloud_to_laserscan's slice):
+    z = wheel centre - wheel radius. Clearpath's macro put it 0.30 m above the ground (fixed in gen_urdf.sh)."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(Path(__file__).resolve().parent.parent / "robot" / "a300.urdf").getroot()
+    J = {j.find("child").get("link"): (j.find("parent").get("link"), j.find("origin")) for j in root.findall("joint")}
+
+    def z_in_base(link):
+        z = 0.0
+        while link != "base_link":
+            parent, o = J[link]
+            z += float(((o.get("xyz") if o is not None else None) or "0 0 0").split()[2])
+            link = parent
+        return z
+    radius = 0.1651
+    for wheel in ("front_left_wheel_link", "rear_right_wheel_link"):
+        assert abs(z_in_base("base_footprint") - (z_in_base(wheel) - radius)) < 1e-3

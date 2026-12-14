@@ -5,6 +5,7 @@
 - twist_mux              config/twist_mux.yaml (real), out -> husky_velocity_controller/cmd_vel_unstamped
 - ekf_node               config/localization.yaml (real; use_sim_time true): odom -> base_link TF
 - isaac_to_livox + fastlio_mapping (real fastlio_mid360_real.yaml) + lio_base_odom -> /odometry/lio
+- ground_relative_cloud  /cloud_registered_body -> /cloud_ground_relative (z = height above local ground) for /scan
 Every node runs on sim time.
 """
 import os
@@ -47,4 +48,8 @@ def generate_launch_description():
              parameters=[{'odom_frame': 'odom', 'body_frame': 'livox_imu_link',
                           'publish_camera_init_tf': True}, sim],
              remappings=[('~/odom', '/odometry/lio')], condition=IfCondition(lio)),
+        # /scan input for hilly terrain: height above the local ground (livox_slam_launch.py scan_cloud:=...)
+        Node(package='husky_isaac_bridge', executable='ground_relative_cloud', parameters=[sim],
+             remappings=[('cloud_in', '/cloud_registered_body'), ('cloud_out', '/cloud_ground_relative')],
+             condition=IfCondition(lio)),
     ])

@@ -507,7 +507,7 @@
   <!-- Base Footprint: on the ground below the robot -->
   <link name="base_footprint"/>
   <joint name="base_footprint_joint" type="fixed">
-    <origin rpy="0 0 0" xyz="0 0 0.1651"/>
+    <origin rpy="0 0 0" xyz="0 0 -0.136"/>
     <parent link="chassis_link"/>
     <child link="base_footprint"/>
   </joint>

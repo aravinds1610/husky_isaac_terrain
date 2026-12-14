@@ -14,3 +14,10 @@ Changes:
 - husky_isaac_bridge/config/localization.yaml, twist_mux.yaml (phase 4a): copies of husky_nav_ws husky_control/config
   (not in the zip); only change: use_sim_time true. base_controller (new) replaces husky_velocity_controller
   (ros2_control diff_drive) with the same topics and control.yaml values; launch/base.launch.py starts the sim base.
+- m-explore-ros2/explore/src/explore.cpp (phase 4d): taken from ~/husky_nav_ws_sim (the Gazebo worktree): a frontier
+  whose centroid lies under the robot is aimed at its farthest point (or blacklisted), else Nav2 reports the goal
+  reached without moving and explore_lite resends it forever. The worktree's 5 differing launch files differ only in
+  docstring formatting: not ported.
+- husky_navigation/launch/livox_slam_launch.py (phase 4b): new launch argument scan_cloud (default
+  /cloud_registered_body = unchanged). The sim passes /cloud_ground_relative (husky_isaac_bridge ground_relative_cloud)
+  because the flat base_footprint slice turns the sim's hills into walls in /scan.

@@ -241,6 +241,13 @@ if stage:
         out_json = Path(__file__).resolve().parent.parent / "worlds" / "drive_route.json"
         out_json.write_text(json.dumps({"res": RES, "margin": R_DRIVE, "xy": xy}))
         print(f"[info] drive route saved: {out_json}")
+    # Obstacle footprints (convex hulls, world x,y m): ground truth for the /scan and Nav2 clearance checks
+    import json
+    obs_json = Path(__file__).resolve().parent.parent / "worlds" / "obstacles.json"
+    obs_json.write_text(json.dumps({"spawn": [sx, sy], "goal": [gx, gy], "size": size,
+                                    "hulls": [{"name": str(nm).split("/")[-1], "xy": np.round(h, 3).tolist()}
+                                              for nm, h in shapes]}))
+    print(f"[info] obstacle footprints saved: {obs_json} ({len(shapes)})")
     try:  # top-down map for a visual check: obstacles black, robot-blocked grey, route red
         from PIL import Image
         img = np.full((ng, ng, 3), 255, np.uint8)

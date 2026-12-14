@@ -37,6 +37,7 @@
  *********************************************************************/
 
 #include <explore/explore.h>
+#include <cmath>
 
 #include <thread>
 
@@ -226,6 +227,9 @@ void Explore::visualizeFrontiers(
   marker_array_publisher_->publish(markers_msg);
 }
 
+// Must stay above Nav2's xy_goal_tolerance (0.25 m).
+static constexpr double MIN_GOAL_DISTANCE = 0.5;
+
 void Explore::makePlan()
 {
   // find frontiers
@@ -267,6 +271,26 @@ void Explore::makePlan()
   }
   geometry_msgs::msg::Point target_position = frontier->centroid;
 
+  // A frontier that surrounds the robot has its centroid under the robot. Nav2
+  // reports such a goal as reached without moving, so the map never changes and
+  // the same goal is sent forever. Aim for the frontier's farthest point instead,
+  // and skip the frontier if all of it is that close.
+  const auto distance_to_robot = [&pose](const geometry_msgs::msg::Point& p) {
+    return std::hypot(p.x - pose.position.x, p.y - pose.position.y);
+  };
+  if (distance_to_robot(target_position) < MIN_GOAL_DISTANCE) {
+    for (const auto& point : frontier->points) {
+      if (distance_to_robot(point) > distance_to_robot(target_position)) {
+        target_position = point;
+      }
+    }
+    if (distance_to_robot(target_position) < MIN_GOAL_DISTANCE) {
+      frontier_blacklist_.push_back(frontier->centroid);
+      makePlan();
+      return;
+    }
+  }
+
   // time out if we are not making any progress
   bool same_goal = same_point(prev_goal_, target_position);
 
@@ -281,6 +305,7 @@ void Explore::makePlan()
       (this->now() - last_progress_ >
        tf2::durationFromSec(progress_timeout_)) &&
       !resuming_) {
+    frontier_blacklist_.push_back(frontier->centroid);
     frontier_blacklist_.push_back(target_position);
     RCLCPP_DEBUG(logger_, "Adding current goal to black list");
     makePlan();
