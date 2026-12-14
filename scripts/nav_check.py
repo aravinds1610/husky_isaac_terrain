@@ -136,7 +136,7 @@ for gi, gw in enumerate(goals):
     t_end = n.now
     gt = gt_rows()
     seg = gt[(gt[:, 0] >= t_start) & (gt[:, 0] <= t_end)]
-    poses = [base_pose(seg, t) for t in seg[::30, 0]]  # every 0.5 s sim
+    poses = [base_pose(seg, t) for t in seg[::30, 0]] or [base_pose(gt, t_end)]  # every 0.5 s sim
     clear = min(footprint_clearance(p, y) for p, y in poses)
     xy_end, _ = base_pose(gt, t_end)
     d_goal = float(np.linalg.norm(gw - xy_end))

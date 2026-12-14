@@ -21,3 +21,7 @@ Changes:
 - husky_navigation/launch/livox_slam_launch.py (phase 4b): new launch argument scan_cloud (default
   /cloud_registered_body = unchanged). The sim passes /cloud_ground_relative (husky_isaac_bridge ground_relative_cloud)
   because the flat base_footprint slice turns the sim's hills into walls in /scan.
+- husky_isaac_bridge/config/navigation_params_sim.yaml (phase 4c): copy of husky_navigation navigation_params.yaml;
+  only the global costmap changes (60 m rolling window, no static layer). In open field slam_toolbox's map covers
+  only cells where beams hit something, so the robot was never inside /map and the static layer left it out of
+  the costmap: Nav2 aborted every goal ("Start Coordinates ... outside bounds"). Passed as params_file:=.
