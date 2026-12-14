@@ -2,7 +2,7 @@
 
 A Clearpath **Husky A300** in **NVIDIA Isaac Sim 6.2**, driven by the real robot's ROS 2 Jazzy navigation stack (husky-bot) and its **GAFN fusion model (model D, "AISENS")**. The goal: test terrain navigation through an obstacle field in simulation, with the same code that runs on the robot.
 
-![Husky A300 crossing the obstacle field: Isaac Sim chase camera (left), RViz with LiDAR, depth and costmap (right)](docs/images/nav_run_1.jpg)
+![Husky A300 driven by Nav2 through the obstacle field: Isaac Sim chase camera (left), RViz with LiDAR, depth and costmap (right)](docs/images/nav_run.gif)
 
 Isaac replaces only the robot and its sensors. Everything above them (FAST-LIO, the EKF, model D, Nav2) is the robot's code, with each sim-specific change listed in [`ros_ws/src/PROVENANCE.md`](ros_ws/src/PROVENANCE.md).
 
@@ -50,6 +50,7 @@ python3 -m pytest ros_ws/src/husky_isaac_bridge/test
 
 Frames from a full spawn-to-goal run (Isaac chase camera on the left, RViz on the right):
 
+![Crossing the rock field](docs/images/nav_run_1.jpg)
 ![Passing close to a rock](docs/images/nav_run_2.jpg)
 ![Open ground between rock clusters](docs/images/nav_run_3.jpg)
 
