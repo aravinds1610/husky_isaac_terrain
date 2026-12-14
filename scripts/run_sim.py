@@ -28,9 +28,11 @@ ap.add_argument("--gate-step", type=int, default=0,
                      "camera_periodic.py pattern) instead of the helpers' frameSkipCount")
 ap.add_argument("--render-hz", type=int, default=30,
                 help="rendered frames per sim second (physics stays 240 Hz; the world file is baked for 60). "
-                     "30 (default): camera and LiDAR keep 10 Hz and 1525 points per scan, and the sim runs "
-                     "0.41x real time instead of 0.29x with the full stack headless (2026-12-14). Below 30 "
-                     "does not help: Isaac still steps 1/30 s per frame (10 gave 30 Hz camera output)")
+                     "30 (default): camera and LiDAR keep 10 Hz and ~1525 points per scan; with GPU physics the "
+                     "full stack ran 0.41x real time instead of 0.29x (now CPU physics: 1.23x). Below 30 does "
+                     "not help: Isaac still steps 1/30 s per frame (10 gave 30 Hz camera output)")
+ap.add_argument("--physics", choices=("world", "cpu", "gpu"), default="world",
+                help="PhysX dynamics + broadphase device for this run (in memory). world = as the world file says")
 ap.add_argument("--drive", action="store_true",
                 help="scripted drive along worlds/drive_route.json (written by check_world.py), steered "
                      "with the ground-truth pose; logs the true Livox IMU pose to --gt-csv")
@@ -90,6 +92,15 @@ if not args.headless:  # GUI: the viewport follows the robot through the world's
         print(f"[run] viewport camera: {vp.camera_path}")
     else:
         print("[run] ChaseCam or viewport not found: free viewport camera")
+
+if args.physics != "world":
+    from pxr import PhysxSchema
+    scene = next(q for q in stage.Traverse() if q.HasAPI(PhysxSchema.PhysxSceneAPI))
+    api = PhysxSchema.PhysxSceneAPI(scene)
+    api.CreateEnableGPUDynamicsAttr(args.physics == "gpu")
+    api.CreateBroadphaseTypeAttr("GPU" if args.physics == "gpu" else "MBP")
+    print(f"[run] physics on the {args.physics.upper()}: {scene.GetPath()} enableGPUDynamics "
+          f"{api.GetEnableGPUDynamicsAttr().Get()}, broadphase {api.GetBroadphaseTypeAttr().Get()}")
 
 timeline = omni.timeline.get_timeline_interface()
 timeline.play()

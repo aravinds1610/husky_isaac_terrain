@@ -27,7 +27,7 @@ scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, 
 .venv/bin/python -m pytest tests -v
 ```
 
-`run_sim.py` renders 30 frames per sim second by default. Model D runs on the CPU, which leaves the GPU to Isaac.
+`run_sim.py` renders 30 frames per sim second by default. Physics and model D run on the CPU, which leaves the GPU to Isaac's rendering: the full stack runs at about 1.2x real time.
 
 ## Topics
 
@@ -40,7 +40,7 @@ scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, 
 - **Phase 4, Nav2 drives the robot:**
   - 4a: base controller (`cmd_vel` → wheels, wheel odometry), platform IMU, EKF, twist_mux
   - 4b: model D → `aisens_projection` → semantic costmap, `/scan`
-  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached, one scrape with a rock still open
+  - 4c: Nav2 to goals through the obstacles: 6/6 goals reached at 1.2x real time; one bush contact still open
   - 4d: port fixes from the Gazebo worktree
   - Issues found and fixed, plus the open ones: [docs/PHASE4_ISSUES.md](docs/PHASE4_ISSUES.md)
 - **Later:** radar.
@@ -50,4 +50,4 @@ scripts/watch_nav.sh                            # Isaac (ChaseCam view) + RViz, 
 - The Mid-360 is an approximation: 40 fixed scan lines, not Livox's rosette pattern, and no range noise.
 - Depth is exact render depth, with no stereo noise.
 - `scripts/drive.py` is a test harness that steers from the true pose; it is not navigation.
-- The sim runs at about 0.4x real time with the full stack. SLAM is off in the sim (static map -> odom).
+- SLAM is off in the sim (static map -> odom). Tree branches are visual only: no collider.

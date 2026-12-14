@@ -230,7 +230,12 @@ def main():
     scene = UsdPhysics.Scene.Define(stage, "/World/PhysicsScene")
     scene.CreateGravityDirectionAttr(Gf.Vec3f(0, 0, -1))
     scene.CreateGravityMagnitudeAttr(9.81)
-    PhysxSchema.PhysxSceneAPI.Apply(scene.GetPrim()).CreateTimeStepsPerSecondAttr(PHYSICS_HZ)
+    physx = PhysxSchema.PhysxSceneAPI.Apply(scene.GetPrim())
+    physx.CreateTimeStepsPerSecondAttr(PHYSICS_HZ)
+    # CPU PhysX: the schema default (GPU dynamics + GPU broadphase) pays off for many robots; for one it only
+    # competed with rendering. Full stack 0.39x -> 1.24x real time, odometry/spin checks unchanged (2026-12-14)
+    physx.CreateEnableGPUDynamicsAttr(False)
+    physx.CreateBroadphaseTypeAttr("MBP")
 
     X, Y, H, n = heightfield()
     mesh = add_terrain(stage, X, Y, H, n)

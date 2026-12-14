@@ -8,7 +8,8 @@ Topics (frame oak_rgb_camera_optical_frame, CAM_HZ (10 Hz) of sim time):
   /oak/rgb/image_raw     sensor_msgs/Image rgb8
   /oak/stereo/image_raw  sensor_msgs/Image 32FC1, metres (distance to image plane)
   /oak/rgb/camera_info   sensor_msgs/CameraInfo
-  /clock                 rosgraph_msgs/Clock, every rendered frame
+  /clock                 rosgraph_msgs/Clock, every physics step (IMU_GRAPH_PATH): sim-time ROS timers fire at most
+                         once per clock message, so a per-frame clock (30 Hz) capped base_controller's 50 Hz odometry
 LiDAR + IMU (Livox MID-360 stand-in; frame livox_frame, as livox_ros_driver2 stamps both):
   /livox/points_raw      sensor_msgs/PointCloud2, one full 10 Hz scan, fields incl. intensity,
                          timestamp, emitter id (isaac_to_livox converts it to /livox/lidar CustomMsg)
@@ -60,7 +61,6 @@ def create_ros_graph(stage):
             keys.CREATE_NODES: [
                 ("tick", "omni.graph.action.OnPlaybackTick"),
                 ("simTime", "isaacsim.core.nodes.IsaacReadSimulationTime"),
-                ("clock", "isaacsim.ros2.bridge.ROS2PublishClock"),
                 ("renderProduct", "isaacsim.core.nodes.IsaacCreateRenderProduct"),
                 ("rgb", "isaacsim.ros2.bridge.ROS2CameraHelper"),
                 ("depth", "isaacsim.ros2.bridge.ROS2CameraHelper"),
@@ -72,8 +72,6 @@ def create_ros_graph(stage):
                 ("pubJoints", "isaacsim.ros2.bridge.ROS2PublishJointState"),
             ],
             keys.CONNECT: [
-                ("tick.outputs:tick", "clock.inputs:execIn"),
-                ("simTime.outputs:simulationTime", "clock.inputs:timeStamp"),
                 ("tick.outputs:tick", "renderProduct.inputs:execIn"),
                 ("renderProduct.outputs:execOut", "rgb.inputs:execIn"),
                 ("renderProduct.outputs:execOut", "depth.inputs:execIn"),
@@ -126,12 +124,15 @@ def create_ros_graph(stage):
             keys.CREATE_NODES: [
                 ("physicsStep", "isaacsim.core.nodes.OnPhysicsStep"),
                 ("simTime", "isaacsim.core.nodes.IsaacReadSimulationTime"),
+                ("clock", "isaacsim.ros2.bridge.ROS2PublishClock"),
                 ("readImu", "isaacsim.sensors.physics.IsaacReadIMU"),
                 ("publishImu", "isaacsim.ros2.bridge.ROS2PublishImu"),
                 ("readPImu", "isaacsim.sensors.physics.IsaacReadIMU"),
                 ("publishPImu", "isaacsim.ros2.bridge.ROS2PublishImu"),
             ],
             keys.CONNECT: [
+                ("physicsStep.outputs:step", "clock.inputs:execIn"),
+                ("simTime.outputs:simulationTime", "clock.inputs:timeStamp"),
                 ("physicsStep.outputs:step", "readImu.inputs:execIn"),
                 ("readImu.outputs:execOut", "publishImu.inputs:execIn"),
                 ("readImu.outputs:angVel", "publishImu.inputs:angularVelocity"),

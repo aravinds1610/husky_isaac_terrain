@@ -1,24 +1,24 @@
 # Phase 4: issues found while bringing Nav2 into the sim
 
-Status as of 2026-12-14. "Fixed" means a check that failed before now passes; the check is named.
+Status as of 2026-12-14 (evening). "Fixed" means a check that failed before now passes; the check is named.
 
 ## Result
 
-Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs. The last run reached all 6 goals within 0.48–0.81 m of the true pose (`scripts/watch_nav.sh`, judged by `scripts/nav_check.py`). One leg failed on a scrape with a rock (open issue 1).
+Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m legs, at 1.2x real time. The last run (recorded: `renders/live/nav_run5_screen.mp4`, bag `bags/nav_run5_video`) reached all 6 goals within 0.38–0.55 m of the true pose (`scripts/watch_nav.sh`, judged by `scripts/nav_check.py`). Five legs were clean; the last touched a juniper bush (open issue 1).
 
 ## Open
 
-1. **Scrape with a mapped rock (Rock_128, waypoint 3).** The rock was lethal in the local costmap and the robot's footprint still overlapped it. Localization error was 0.10 m, so drift is ruled out. Candidates:
-   - low rocks beside the robot are invisible to the LiDAR within about 3.5 m (the Mid-360 looks only 7° down) and outside the camera's view;
-   - DWB predicts turns the skid-steer base does not make exactly (`wheel_separation_multiplier` 3.45 is still about 13% off).
+1. **Robot crept into a juniper bush (Tree_66, final leg).** The bush was lethal in the local costmap from 2.6 m away, yet over about 50 s sim the robot's centre moved from 0.97 m to 0.32 m of its trunk. Recoveries are ruled out: both spins aborted on their own collision check. Candidates:
+   - skid-steer slip: DWB commands in-place turns and the base slides sideways while turning;
+   - Nav2's footprint check reads only the cells under the box outline, and these lethal cells were cleared and re-marked during the approach.
 
-   Next test: replay a bag of the approach and see when the rock enters the costmap.
-2. **Sim speed about 0.4× real time** with the full stack, even with the GPU free of model D. The GPU stays 65–95% busy from Isaac alone (RTX LiDAR, 1280×800 camera, physics on the GPU). Next test: time physics against rendering.
+   Next test, from `bags/nav_run5_video`: compare `/cmd_vel` with the actual motion between 236 and 286 s.
+2. **Model D is slow at full sim speed:** about 2 s per frame on the CPU (0.41 masks per sim second), competing with CPU physics. On the GPU it is worse (4.5–7.4 s), because rendering at 1.2x keeps the GPU busy.
 3. **Model D limits:**
    - it marks rock tops as drivable (1.26% of drivable points sit inside obstacle footprints);
    - it never labels anything non-drivable in range;
    - obstacles therefore come from depth/LiDAR geometry.
-4. **Close passes:** 0.20 and 0.37 m at 0.8 m/s. A larger inflation radius would trade against the 2.5 m gaps.
+4. **Low branches are visual only in the sim** (no collider), but the costmaps treat branches below 1.09 m as obstacles, as the real robot must.
 5. **FAST-LIO segfaults at every shutdown** (upstream; harmless at exit).
 
 ## Fixed
@@ -37,3 +37,7 @@ Nav2 crosses the obstacle field from spawn (-44, -44) to goal (44, 44) in 25 m l
 | One mask a minute on the CPU | `fusion_node`: every new frame restarted the sync timeout (also affects the robot) | keep the first wait start | speed run: 2.34 masks per sim second |
 | Sim 0.29× real time | 60 renders per sim second for 10 Hz sensors | `run_sim.py --render-hz` default 30 | sensors unchanged; EKF check passes |
 | Nodes printed a traceback on Ctrl-C | no shutdown handling | catch it, exit 0 | manual Ctrl-C test |
+| Robot scraped Rock_128 | DWB's `BaseObstacle` critic checks only the robot's centre: the box corners (0.61 m) passed obstacles the centre (0.35 m) cleared | `ObstacleFootprint` critic (applies to the robot too) | run 5, waypoint 3: 0.24 m clearance |
+| Robot stuck under Tree_71's branches ("no valid trajectories") | the global costmap had no camera layer, so the planner routed under branches that only the local costmap saw | camera voxel layer in the global costmap too | run 5, waypoint 2: passed |
+| Sim 0.39x real time (GPU 65–95% busy) | PhysX defaults to GPU dynamics, which competes with rendering for one robot | CPU physics baked into the world | full stack 1.23x; base, odometry, EKF checks pass |
+| Wheel odometry 30 Hz instead of 50 | `/clock` once per rendered frame (30 Hz) caps sim-time timers | `/clock` every physics step (240 Hz) | odom_check 50.0 Hz |

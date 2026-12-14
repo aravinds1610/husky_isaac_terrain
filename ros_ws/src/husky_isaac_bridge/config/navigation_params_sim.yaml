@@ -129,8 +129,11 @@ controller_server:
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: True
       stateful: True
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
-      BaseObstacle.scale: 0.02
+      # SIM (applies to the robot too): ObstacleFootprint instead of BaseObstacle. BaseObstacle checks only the
+      # cell under the robot centre and rejects a trajectory only inside the inscribed radius (0.35 m), while
+      # this 1.0 x 0.7 m box reaches 0.61 m: the corners scraped Rock_128 with the centre 0.31 m away (2026-12-14).
+      critics: ["RotateToGoal", "Oscillation", "ObstacleFootprint", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      ObstacleFootprint.scale: 0.02
       PathAlign.scale: 32.0
       PathAlign.forward_point_distance: 0.1
       GoalAlign.scale: 24.0
@@ -271,7 +274,10 @@ global_costmap:
       rolling_window: true
       width: 60
       height: 60
-      plugins: ["obstacle_layer", "semantic_layer", "inflation_layer"]
+      # SIM: voxel_layer added (the local costmap's camera layer). Without it the planner could not see what only
+      # the depth camera sees (low branches 0.9-1.09 m up) and routed the robot under a canopy that the controller's
+      # footprint check then refused: every trajectory "hits obstacle", goal aborted (Tree_71, 2026-12-14).
+      plugins: ["obstacle_layer", "voxel_layer", "semantic_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -286,6 +292,28 @@ global_costmap:
           raytrace_min_range: 0.0
           obstacle_max_range: 7.0
           obstacle_min_range: 0.0
+      voxel_layer:  # as the local costmap's (same source and heights), without the debug voxel map
+        plugin: "nav2_costmap_2d::VoxelLayer"
+        enabled: True
+        publish_voxel_map: False
+        origin_z: 0.0
+        z_resolution: 0.10
+        z_voxels: 16
+        unknown_threshold: 15
+        mark_threshold: 0
+        combination_method: 1
+        observation_sources: oak_depth
+        oak_depth:
+          topic: /oak/points
+          data_type: "PointCloud2"
+          marking: True
+          clearing: True
+          min_obstacle_height: 0.10
+          max_obstacle_height: 0.95
+          obstacle_max_range: 4.0
+          obstacle_min_range: 0.3
+          raytrace_max_range: 4.5
+          raytrace_min_range: 0.0
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: False

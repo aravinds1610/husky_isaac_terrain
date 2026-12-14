@@ -269,13 +269,13 @@ if stage:
         return sorted(str(c.GetAttribute("node:type").Get()) for c in g.GetChildren()) if g.IsValid() else []
     types = node_types("/World/ROS2")
     need = {"isaacsim.ros2.bridge.ROS2CameraHelper", "isaacsim.ros2.bridge.ROS2CameraInfoHelper",
-            "isaacsim.ros2.bridge.ROS2PublishClock", "isaacsim.core.nodes.IsaacCreateRenderProduct",
+            "isaacsim.core.nodes.IsaacCreateRenderProduct",
             "isaacsim.ros2.bridge.ROS2RtxLidarHelper", "isaacsim.ros2.bridge.ROS2SubscribeJointState",
             "isaacsim.core.nodes.IsaacArticulationController", "isaacsim.ros2.bridge.ROS2PublishJointState"}
     check("ROS 2 graph baked in", need <= set(types), f"{len(types)} nodes: {types}")
     imu_types = node_types("/World/ROS2_IMU")
     need = {"isaacsim.core.nodes.OnPhysicsStep", "isaacsim.sensors.physics.IsaacReadIMU",
-            "isaacsim.ros2.bridge.ROS2PublishImu"}
+            "isaacsim.ros2.bridge.ROS2PublishImu", "isaacsim.ros2.bridge.ROS2PublishClock"}
     check("IMU graph baked in", need <= set(imu_types), f"{imu_types}")
 
     # LiDAR + IMU (Livox MID-360 stand-in) and the physics rate the IMU runs at
@@ -307,6 +307,9 @@ if stage:
         check(f"{name} under a rigid body", body is not None, f"nearest rigid body: {body}")
     hz = stage.GetPrimAtPath("/World/PhysicsScene").GetAttribute("physxScene:timeStepsPerSecond").Get()
     check("physics 240 Hz", hz == 240, f"timeStepsPerSecond {hz}")
+    ps = stage.GetPrimAtPath("/World/PhysicsScene")
+    gpu, bp = ps.GetAttribute("physxScene:enableGPUDynamics").Get(), ps.GetAttribute("physxScene:broadphaseType").Get()
+    check("physics on the CPU", gpu is False and bp == "MBP", f"enableGPUDynamics {gpu}, broadphase {bp}")
 
     # Model D calibration (model_d/config_used.py): camera intrinsics and LiDAR -> camera transform
     named = {q.GetName(): q for q in Usd.PrimRange(stage.GetPrimAtPath("/World/Husky"),
