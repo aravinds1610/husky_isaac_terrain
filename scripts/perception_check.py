@@ -227,7 +227,9 @@ for t, m in n.msgs["oak"][::5]:
     P = pc2.read_points_numpy(m, field_names=("x", "y", "z"), skip_nans=True)
     P = P[np.linalg.norm(P, axis=1) < 4.0]
     Pw = to_world(P, m.header.frame_id, t)
-    h = Pw[:, 2] - g
+    # depth_to_points (sim) shapes the cloud so that in base_footprint z = height above the local ground
+    Pb = (tfs["base_footprint"][:3, :3].T @ (tfs[m.header.frame_id][:3, :3] @ P.T + (tfs[m.header.frame_id][:3, 3] - tfs["base_footprint"][:3, 3])[:, None])).T
+    h = Pb[:, 2]
     obs_pts.append(Pw[(h > 0.1) & (h < 1.5), :2])
     n_ground += int((np.abs(h) < 0.1).sum())
 obs_pts = np.concatenate(obs_pts) if obs_pts else np.zeros((0, 2))

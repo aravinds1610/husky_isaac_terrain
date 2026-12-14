@@ -1,0 +1,241 @@
+# Sim copy of husky_navigation/config/nav2_3d.rviz (husky_isaac_terrain): /map display off (SLAM off),
+# drivable mask on, large images/clouds RELIABLE (best-effort RViz subscribers lose 1-3 MB messages).
+Panels:
+- Class: rviz_common/Displays
+  Help Height: 78
+  Name: Displays
+  Property Tree Widget:
+    Expanded:
+    - /Global Options1
+    - /Map1
+    - /Local Costmap1
+    Splitter Ratio: 0.5
+  Tree Height: 600
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid
+    Enabled: true
+    Cell Size: 1
+    Color: 160; 160; 164
+    Line Style:
+      Line Width: 0.03
+      Value: Lines
+    Plane: XY
+    Plane Cell Count: 50
+  - Class: rviz_default_plugins/TF
+    Name: TF
+    Enabled: false
+    Frame Timeout: 15
+    Frames:
+      All Enabled: false
+      map:
+        Value: true
+      odom:
+        Value: true
+      base_link:
+        Value: true
+    Show Arrows: false
+    Show Axes: true
+    Show Names: true
+    Marker Scale: 0.5
+  - Class: rviz_default_plugins/RobotModel
+    Name: RobotModel
+    Enabled: true
+    Description Topic:
+      Value: /robot_description
+  - Class: rviz_default_plugins/PointCloud2
+    Name: LiDAR sweep (body frame)
+    Enabled: false
+    Topic:
+      Value: /cloud_registered_body
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Best Effort
+    Color Transformer: AxisColor
+    Axis: Z
+    Color: 0; 200; 255
+    Size (m): 0.04
+    Style: Points
+    Decay Time: 0.5
+  - Class: rviz_default_plugins/PointCloud2
+    Name: FAST-LIO Scan (live)
+    Enabled: true
+    Topic:
+      Value: /cloud_registered
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Best Effort
+    Color Transformer: AxisColor
+    Axis: Z
+    Size (m): 0.03
+    Style: Points
+    Decay Time: 100
+  - Class: rviz_default_plugins/LaserScan
+    Name: LaserScan
+    Enabled: true
+    Topic:
+      Value: /scan
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Best Effort
+    Color: 255; 50; 50
+    Size (m): 0.05
+    Style: Points
+    Decay Time: 0
+  - Class: rviz_default_plugins/PointCloud2
+    Name: OAK-D Depth (camera)
+    Enabled: true
+    Topic:
+      Value: /oak/points
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color Transformer: FlatColor
+    Color: 255; 130; 0
+    Size (m): 0.02
+    Style: Points
+    Decay Time: 0
+  - Class: rviz_default_plugins/Map
+    Name: Map
+    Enabled: false
+    Topic:
+      Value: /map
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Alpha: 0.8
+    Color Scheme: map
+    Draw Behind: true
+  - Class: rviz_default_plugins/Map
+    Name: Local Costmap
+    Enabled: true
+    Topic:
+      Value: /local_costmap/costmap
+      Depth: 5
+    Alpha: 0.45
+    Color Scheme: costmap
+    Draw Behind: false
+  - Class: rviz_default_plugins/Map
+    Name: Global Costmap
+    Enabled: true
+    Topic:
+      Value: /global_costmap/costmap
+      Depth: 5
+    Alpha: 0.4
+    Color Scheme: costmap
+    Draw Behind: false
+  - Class: rviz_default_plugins/Path
+    Name: Global Path
+    Enabled: true
+    Topic:
+      Value: /plan
+    Color: 0; 255; 0
+    Alpha: 1
+    Line Width: 0.03
+  - Class: rviz_default_plugins/Path
+    Name: Local Path
+    Enabled: true
+    Topic:
+      Value: /local_plan
+    Color: 255; 255; 0
+    Alpha: 1
+    Line Width: 0.02
+  - Class: rviz_default_plugins/Polygon
+    Name: Footprint
+    Enabled: true
+    Topic:
+      Value: /local_costmap/published_footprint
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color: 0; 255; 255
+    Alpha: 1
+  - Class: rviz_default_plugins/PointCloud2
+    Name: Semantic drivable
+    Enabled: true
+    Topic:
+      Value: /perception/drivable_points
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color Transformer: FlatColor
+    Color: 0; 220; 0
+    Size (m): 0.03
+    Style: Points
+    Decay Time: 0
+  - Class: rviz_default_plugins/PointCloud2
+    Name: Semantic non-drivable
+    Enabled: true
+    Topic:
+      Value: /perception/non_drivable_points
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Color Transformer: FlatColor
+    Color: 230; 0; 0
+    Size (m): 0.03
+    Style: Points
+    Decay Time: 0
+  - Class: rviz_default_plugins/MarkerArray
+    Name: Frontiers
+    Enabled: true
+    Topic:
+      Value: /explore/frontiers
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Namespaces: {}
+  - Class: rviz_default_plugins/Image
+    Name: Camera (RGB)
+    Enabled: false
+    Topic:
+      Value: /oak/rgb/image_raw
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Normalize Range: true
+  - Class: rviz_default_plugins/Image
+    Name: Drivable mask
+    Enabled: true
+    Topic:
+      Value: /perception/mask
+      Depth: 5
+      Durability Policy: Volatile
+      Reliability Policy: Reliable
+    Normalize Range: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: map
+    Frame Rate: 30
+  Tools:
+  - Class: rviz_default_plugins/Interact
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  - Class: rviz_default_plugins/FocusCamera
+  - Class: rviz_default_plugins/Measure
+  - Class: rviz_default_plugins/SetInitialPose
+    Topic: /initialpose
+  - Class: rviz_default_plugins/SetGoal
+    Topic: /goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 18
+      Enable Stereo Rendering: false
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+      Focal Shape Size: 0.05
+      Near Clip Distance: 0.01
+      Pitch: 0.65
+      Target Frame: base_link
+      Value: Orbit (rviz)
+      Yaw: 0.8
+Window Geometry:
+  Width: 1280
+  Height: 800
+  Hide Left Dock: false
+  Hide Right Dock: true

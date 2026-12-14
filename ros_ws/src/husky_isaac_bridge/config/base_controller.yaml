@@ -4,6 +4,11 @@ base_controller:
   ros__parameters:
     use_sim_time: true
     wheel_separation: 0.512   # real config; the A300 track is 0.562 (user choice 2026-12-14: match the real robot)
+    # Sim skid-steer: the A300 turns in place at only 0.29 of the wheel-geometry rate (measured 2026-12-14:
+    # 0.144 rad/s for 0.5 commanded, all 4 wheels on the ground, friction-independent). With 1.0, Nav2's DWB
+    # predicted arcs the robot could not follow and it drove into a tree. 1 / 0.29 = 3.45; the real
+    # control.yaml has 1.0 (tune it there on the real robot the same way).
+    wheel_separation_multiplier: 3.45
     wheel_radius: 0.1651
     publish_rate: 50.0
     cmd_vel_timeout: 0.5

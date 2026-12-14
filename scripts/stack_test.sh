@@ -43,7 +43,7 @@ for p in "${PIDS[@]}"; do kill -INT "$p" 2>/dev/null; done
 for p in "${PIDS[@]}"; do for _ in $(seq 30); do kill -0 "$p" 2>/dev/null || break; sleep 1; done; done
 pkill -TERM -P "$SIM" 2>/dev/null; kill -TERM "$SIM" 2>/dev/null
 for _ in $(seq 30); do kill -0 "$SIM" 2>/dev/null || break; sleep 1; done
-left=$(pgrep -f "run_sim.py|fastlio_mapping|isaac_to_livox|base_controller|ekf_node|robot_state_publisher|twist_mux|lio_base_odom|controller_server|planner_server|bt_navigator|slam_toolbox|fusion_node|aisens|pointcloud_to_laserscan|explore" | grep -v $$)
+left=$(pgrep -f "run_sim.py|fastlio_mapping|isaac_to_livox|base_controller|ekf_node|robot_state_publisher|twist_mux|lio_base_odom|controller_server|planner_server|bt_navigator|slam_toolbox|fusion_node|aisens|pointcloud_to_laserscan|explore|rviz2|depth_to_points|ground_relative" | grep -v $$)
 if [ -n "$left" ]; then
     echo "stack_test: still running after stop, killing: $(ps -o pid=,comm= -p $(echo $left | tr ' ' ','))" >&2
     kill -TERM $left 2>/dev/null; sleep 3; kill -KILL $left 2>/dev/null

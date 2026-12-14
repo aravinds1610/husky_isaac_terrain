@@ -72,13 +72,16 @@ def odom_step(x, y, th, d_left, d_right, sep, radius):
 class BaseController(Node):
     def __init__(self):
         super().__init__("base_controller")
-        p = {"wheel_separation": 0.512, "wheel_radius": 0.1651, "publish_rate": 50.0, "cmd_vel_timeout": 0.5,
+        p = {"wheel_separation": 0.512, "wheel_separation_multiplier": 1.0, "wheel_radius": 0.1651, "publish_rate": 50.0, "cmd_vel_timeout": 0.5,
              "linear_max_velocity": 1.0, "linear_max_acceleration": 1.0,
              "angular_max_velocity": 1.0, "angular_max_acceleration": 1.0,
              "preserve_turning_radius": True, "odom_frame_id": "odom", "base_frame_id": "base_link",
              "pose_covariance_diagonal": [0.001, 0.001, 0.001, 0.001, 0.001, 0.01],
              "twist_covariance_diagonal": [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]}
         self.p = {k: self.declare_parameter(k, v).value for k, v in p.items()}
+        # as diff_drive_controller: the multiplier scales the separation for commands AND odometry, so a
+        # skid-steer that slips sideways when turning still turns (and reports) the commanded rate
+        self.sep = self.p["wheel_separation"] * self.p["wheel_separation_multiplier"]
         self.lim = {"v_max": self.p["linear_max_velocity"], "a_max": self.p["linear_max_acceleration"],
                     "w_max": self.p["angular_max_velocity"], "aw_max": self.p["angular_max_acceleration"]}
         rel = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
@@ -92,7 +95,7 @@ class BaseController(Node):
         self.pub_cmd = self.create_publisher(JointState, "joint_command", rel)
         self.pub_odom = self.create_publisher(Odometry, "husky_velocity_controller/odom", rel)
         self.create_timer(1.0 / self.p["publish_rate"], self.on_timer)
-        self.get_logger().info(f"wheel_separation {self.p['wheel_separation']} m, "
+        self.get_logger().info(f"wheel_separation {self.p['wheel_separation']} m x {self.p['wheel_separation_multiplier']}, "
                                f"wheel_radius {self.p['wheel_radius']} m")
 
     def now(self):
@@ -113,7 +116,7 @@ class BaseController(Node):
             self.wheel_acc = [a + b for a, b in zip(self.wheel_acc, d)]
         self.last_wheels = pos
         left, right = (self.wheel_acc[0] + self.wheel_acc[1]) / 2, (self.wheel_acc[2] + self.wheel_acc[3]) / 2
-        sep, r = self.p["wheel_separation"], self.p["wheel_radius"]
+        sep, r = self.sep, self.p["wheel_radius"]
         if self.last_pos is not None:
             self.x, self.y, self.th = odom_step(self.x, self.y, self.th, left - self.last_pos[0],
                                                 right - self.last_pos[1], sep, r)
@@ -129,7 +132,7 @@ class BaseController(Node):
         dt = 0.0 if self.out_t is None else max(0.0, t - self.out_t)
         self.out = limit_twist(v, w, *self.out, dt, self.lim, self.p["preserve_turning_radius"])
         self.out_t = t
-        wl, wr = wheel_speeds(*self.out, self.p["wheel_separation"], self.p["wheel_radius"])
+        wl, wr = wheel_speeds(*self.out, self.sep, self.p["wheel_radius"])
         cmd = JointState(name=list(LEFT + RIGHT), velocity=[wl, wl, wr, wr])
         cmd.header.stamp = self.get_clock().now().to_msg()
         self.pub_cmd.publish(cmd)

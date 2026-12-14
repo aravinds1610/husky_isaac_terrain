@@ -35,7 +35,13 @@ TREES = [
     ("Trees/Chinese_Juniper.usd", 2, (0.8, 1.2)),
     ("Trees/White_Pine.usd", 2, (0.9, 1.3)),
 ]
-TREE_COLLIDER_Z = 0.8    # m, tree collider = convex hull of the tree's geometry below this height
+TREE_SPACING_Z = 0.8     # m, tree spacing (layout) uses the hull of the geometry below this height
+TREE_COLLIDER_Z = 0.3    # m, tree collider = convex hull of the geometry below this height (trunk + root flare).
+                         # Was 0.8: that hull filled the gaps between low branches with an invisible solid wall the
+                         # sensors could not see, and Nav2 drove the robot into it twice (2026-12-14). Branches
+                         # above stay visual only; the LiDAR and depth camera still see and mark them.
+TREE_COLLIDER_TOP = 1.2  # m, that trunk cross-section is extruded up to here: a 0.3 m-tall hull ended up under the
+                         # ground on the uphill side of sloped trees (check_world "objects stick out")
 ROCKS = [f"Rocks/rock_small_{i:02d}.usda" for i in range(1, 16)]
 ROCK_SIZE = (0.5, 1.8)   # m, longest horizontal side after scaling
 
@@ -118,13 +124,17 @@ def ground_min(height_at, x, y, r):
     return min(height_at(px, py) for px, py in pts)
 
 
-def tree_collider_points(pts):
-    """Convex-hull points of a tree's geometry below TREE_COLLIDER_Z, extended SINK below ground."""
-    low = pts[pts[:, 2] < TREE_COLLIDER_Z]
+def tree_collider_points(pts, z_max=None):
+    """Convex-hull points of a tree's geometry below z_max (TREE_COLLIDER_Z), extended SINK below ground."""
+    low = pts[pts[:, 2] < (TREE_COLLIDER_Z if z_max is None else z_max)]
     hull = low[ConvexHull(low).vertices]
     below = hull.copy()
     below[:, 2] = -SINK
-    return np.vstack([hull, below])
+    if z_max is not None:  # layout hull: as before
+        return np.vstack([hull, below])
+    top = hull.copy()
+    top[:, 2] = TREE_COLLIDER_TOP  # vertical prism of the trunk's cross-section
+    return np.vstack([hull, below, top])
 
 
 def add_hull_mesh(stage, path, pts):
@@ -150,7 +160,8 @@ def add_trees(stage, placer, rng, height_at, mats):
     for rel, w, sc in TREES:
         pts, mpu = asset_points(f"{VEG}/{rel}")
         col = tree_collider_points(pts)
-        r = float(np.hypot(col[:, 0], col[:, 1]).max())  # collider reach from the asset origin
+        spacing = tree_collider_points(pts, TREE_SPACING_Z)
+        r = float(np.hypot(spacing[:, 0], spacing[:, 1]).max())  # layout reach (unchanged world layout)
         species.append((rel, w, sc, mpu, col, r))
     weights = np.array([sp[1] for sp in species], float)
     count = 0

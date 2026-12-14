@@ -25,3 +25,12 @@ Changes:
   only the global costmap changes (60 m rolling window, no static layer). In open field slam_toolbox's map covers
   only cells where beams hit something, so the robot was never inside /map and the static layer left it out of
   the costmap: Nav2 aborted every goal ("Start Coordinates ... outside bounds"). Passed as params_file:=.
+- husky_navigation/launch/livox_slam_launch.py (phase 4c): new launch argument slam (default true = unchanged).
+  The sim passes slam:=false and base.launch.py static_map:=true (identity map -> odom): in the open obstacle field
+  slam_toolbox's map -> odom was off by 1.02 m after 36 m while the FAST-LIO/EKF odom was off by 0.07 m, and Nav2
+  circled a goal 1 m off until "Failed to make progress".
+  Also voxel_layer oak_depth max_obstacle_height 1.5 -> 0.95 (1.09 m above the ground): the robot is ~1.0 m tall,
+  and canopy at 1.1-1.6 m was marked lethal around it as it approached trees.
+  Also general_goal_checker xy 0.25 -> 0.5 m, yaw 0.5 -> 3.14 rad: the EKF drifted 0.26-0.50 m over long runs and
+  Nav2 orbited waypoints it had reached; nav_check.py judges goals on the true pose.
+  Also max speed 0.5 -> 0.8 m/s (DWB max_vel_x / max_speed_xy, velocity_smoother): user asked for faster driving.

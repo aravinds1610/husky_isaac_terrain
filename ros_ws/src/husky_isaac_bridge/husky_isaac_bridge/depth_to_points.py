@@ -5,12 +5,22 @@ In:  /oak/stereo/image_raw   32FC1 metres, distance to the image plane, aligned 
                              image is lost by best-effort subscribers, which is why image_proc/depth_image_proc
                              could not be used: their image_transport subscriptions are best-effort)
      /oak/rgb/camera_info    intrinsics of that image
-Out: /oak/points             xyz float32 in the image's frame (oak_rgb_camera_optical_frame), every
-                             `decimation`-th pixel in both directions; invalid / out-of-range depth dropped.
+Out: /oak/points             xyz float32, every `decimation`-th pixel in both directions; invalid / out-of-range
+                             depth dropped. ground_relative false: in the image's frame (as the real driver).
+                             ground_relative true (sim default): the points are moved so that, seen from
+                             base_footprint, z = height above the LOCAL ground (lowest point of its cell_size
+                             column, see ground_relative_cloud), then published in the camera frame. Nav2's 2-D
+                             EKF treats the robot as level, so on the sim's hills a pitched robot saw the ground
+                             as 0.1-1.5 m obstacles all around (voxel_layer) and every recovery hit "Collision
+                             Ahead" (2026-12-14).
 """
 import numpy as np
 import rclpy
 from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException, TransformListener
+
+from husky_isaac_bridge.ground_relative_cloud import height_above_local_ground, quat_R
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, Image, PointCloud2, PointField
 
@@ -40,6 +50,12 @@ class DepthToPoints(Node):
         self.step = self.declare_parameter("decimation", 4).value
         self.min_r = self.declare_parameter("min_range", 0.2).value
         self.max_r = self.declare_parameter("max_range", 8.0).value
+        self.ground_relative = self.declare_parameter("ground_relative", True).value
+        self.frame = self.declare_parameter("target_frame", "base_footprint").value
+        self.cell = self.declare_parameter("cell_size", 0.2).value
+        self.T = None  # camera -> target_frame (static, URDF)
+        self.tf = Buffer()
+        self.tfl = TransformListener(self.tf, self)
         rel = QoSProfile(depth=2, reliability=ReliabilityPolicy.RELIABLE)
         self.K = None
         self.create_subscription(CameraInfo, "/oak/rgb/camera_info", self.on_info, rel)
@@ -56,7 +72,26 @@ class DepthToPoints(Node):
             self.get_logger().error(f"expected 32FC1 depth, got {m.encoding}", throttle_duration_sec=10.0)
             return
         depth = np.frombuffer(m.data, np.float32).reshape(m.height, m.step // 4)[:, :m.width]
-        self.pub.publish(xyz_cloud(m.header, depth_to_xyz(depth, self.K, self.step, self.min_r, self.max_r)))
+        P = depth_to_xyz(depth, self.K, self.step, self.min_r, self.max_r)
+        if not self.ground_relative:
+            self.pub.publish(xyz_cloud(m.header, P))
+            return
+        if self.T is None:
+            try:
+                tf = self.tf.lookup_transform(self.frame, m.header.frame_id, Time())
+            except TransformException as e:
+                self.get_logger().warn(f"no {self.frame} <- {m.header.frame_id} yet: {e}", throttle_duration_sec=5.0)
+                return
+            t, q = tf.transform.translation, tf.transform.rotation
+            self.T = (quat_R(q.x, q.y, q.z, q.w), np.array([t.x, t.y, t.z]))
+        R, t = self.T
+        Q = P.astype(np.float64) @ R.T + t
+        if len(Q):
+            Q[:, 2] = height_above_local_ground(Q, self.cell)
+        # back into the camera frame: the cloud's frame origin is the voxel layer's ray-trace origin, and
+        # base_footprint (-0.14 m in odom) lies below the voxel grid (origin_z 0), so nothing was ever cleared
+        # ("Sensor origin ... out of map bounds", 2026-12-14)
+        self.pub.publish(xyz_cloud(m.header, ((Q - t) @ R).astype(np.float32)))
 
 
 def main():

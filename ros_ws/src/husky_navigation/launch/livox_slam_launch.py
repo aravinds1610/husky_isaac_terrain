@@ -10,11 +10,12 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
-def slam_lifecycle_manager(use_sim_time):
+def slam_lifecycle_manager(use_sim_time, condition=None):
     """
     Configure and activate slam_toolbox, a lifecycle node since Jazzy.
 
@@ -26,6 +27,7 @@ def slam_lifecycle_manager(use_sim_time):
         executable='lifecycle_manager',
         name='lifecycle_manager_slam',
         output='screen',
+        condition=condition,
         parameters=[{'use_sim_time': use_sim_time,
                      'autostart': True,
                      'node_names': ['slam_toolbox']}])
@@ -35,6 +37,7 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     slam_params_file = LaunchConfiguration('slam_params_file')
     scan_cloud = LaunchConfiguration('scan_cloud')
+    slam = LaunchConfiguration('slam')
 
     # Launch arguments
     declare_use_sim_time_argument = DeclareLaunchArgument(
@@ -53,6 +56,12 @@ def generate_launch_description():
     declare_scan_cloud_cmd = DeclareLaunchArgument(
         'scan_cloud', default_value='/cloud_registered_body',
         description='PointCloud2 that pointcloud_to_laserscan slices into /scan')
+
+    # Sim (husky_isaac_terrain) sets false and publishes a static map -> odom instead: in its open obstacle
+    # field the scan slice holds a few scattered rocks and trunks, and slam_toolbox's map -> odom drifted 1.0 m
+    # in 36 m while the FAST-LIO/EKF odom was within 0.07 m (2026-12-14). Real robot: default.
+    declare_slam_cmd = DeclareLaunchArgument(
+        'slam', default_value='true', description='Run slam_toolbox (map -> odom)')
 
     # Convert the LiDAR cloud to a 2D LaserScan.
     # Input is FAST-LIO's /cloud_registered_body (PointCloud2, frame `body`), not
@@ -93,6 +102,7 @@ def generate_launch_description():
 
     # SLAM Toolbox in mapping mode
     slam_toolbox_node = Node(
+        condition=IfCondition(slam),
         package='slam_toolbox',
         executable='async_slam_toolbox_node',
         name='slam_toolbox',
@@ -111,7 +121,8 @@ def generate_launch_description():
         declare_use_sim_time_argument,
         declare_slam_params_file_cmd,
         declare_scan_cloud_cmd,
+        declare_slam_cmd,
         pointcloud_to_laserscan_node,
         slam_toolbox_node,
-        slam_lifecycle_manager(use_sim_time),
+        slam_lifecycle_manager(use_sim_time, IfCondition(slam)),
     ])

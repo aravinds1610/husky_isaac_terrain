@@ -27,9 +27,16 @@ def generate_launch_description():
     cfg = share / 'config'
     sim = {'use_sim_time': True}
     lio = LaunchConfiguration('lio')
-    urdf = (REPO / 'robot' / 'a300.urdf').read_text()
+    # robot/a300.urdf has plain absolute mesh paths (what Isaac's importer reads); RViz only loads file:// or
+    # package:// URIs, so its RobotModel showed no meshes. Convert for robot_description only.
+    urdf = (REPO / 'robot' / 'a300.urdf').read_text().replace('filename="/', 'filename="file:///')
     return LaunchDescription([
         DeclareLaunchArgument('lio', default_value='true', description='FAST-LIO + lio_base_odom'),
+        DeclareLaunchArgument('static_map', default_value='false',
+                              description='static identity map -> odom (when SLAM is off: slam:=false)'),
+        Node(package='tf2_ros', executable='static_transform_publisher', name='map_to_odom',
+             arguments=['--frame-id', 'map', '--child-frame-id', 'odom'], parameters=[sim],
+             condition=IfCondition(LaunchConfiguration('static_map'))),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[{'robot_description': urdf}, sim]),
         Node(package='husky_isaac_bridge', executable='base_controller',

@@ -1,5 +1,5 @@
-# Sim copy of husky_navigation/config/navigation_params.yaml (husky_isaac_terrain). Only change: global_costmap
-# rolling window without the static layer (search "SIM"). Keep the rest in step with the original.
+# Sim copy of husky_navigation/config/navigation_params.yaml (husky_isaac_terrain). Changes (search "SIM"):
+# global_costmap rolling window without the static layer; voxel_layer max_obstacle_height; goal tolerances; max speed 0.8 m/s. Keep the rest in step with the original.
 bt_navigator:
   ros__parameters:
     use_sim_time: False
@@ -94,19 +94,22 @@ controller_server:
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.5
+      # SIM: 0.25 m was tighter than the EKF's own drift on long runs (0.26-0.50 m after 60-90 m), so Nav2 orbited
+      # a waypoint it had reached for minutes; and turning to a set heading at every waypoint is not needed.
+      # nav_check.py judges each goal on the true pose instead. Real config: 0.25 / 0.5.
+      xy_goal_tolerance: 0.5
+      yaw_goal_tolerance: 3.14
 
     FollowPath:
       plugin: "dwb_core::DWBLocalPlanner"
       debug_trajectory_details: True
       min_vel_x: 0.0
       min_vel_y: 0.0
-      max_vel_x: 0.5
+      max_vel_x: 0.8   # SIM: real config 0.5 (user asked for faster driving, 2026-12-14)
       max_vel_y: 0.0
       max_vel_theta: 1.0
       min_speed_xy: 0.0
-      max_speed_xy: 0.5
+      max_speed_xy: 0.8   # SIM: real config 0.5
       min_speed_theta: 0.0
       acc_lim_x: 1.0
       acc_lim_y: 0.0
@@ -122,7 +125,7 @@ controller_server:
       angular_granularity: 0.025
       # Loose TF tolerance for WSL2 slow Gazebo
       transform_tolerance: 1.0
-      xy_goal_tolerance: 0.25
+      xy_goal_tolerance: 0.5  # SIM: as general_goal_checker
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: True
       stateful: True
@@ -195,7 +198,10 @@ local_costmap:
           marking: True
           clearing: True
           min_obstacle_height: 0.10    # skip the ground plane (avoids freezing on floor returns)
-          max_obstacle_height: 1.5
+          # SIM: 0.95 in odom = 1.09 m above the ground (ground at -0.136): the robot is ~1.0 m tall (Livox on top).
+          # 1.5 marked tree canopy hanging 1.1-1.6 m up as lethal around the robot as it approached a tree, and
+          # Nav2's recoveries then pushed it into the trunk (2026-12-14). Real config: 1.5.
+          max_obstacle_height: 0.95
           obstacle_max_range: 4.0      # depth reliable only ~0.3-4 m
           obstacle_min_range: 0.3
           raytrace_max_range: 4.5
@@ -410,8 +416,8 @@ velocity_smoother:
     smoothing_frequency: 10.0
     scale_velocities: False
     feedback: "OPEN_LOOP"
-    max_velocity: [0.5, 0.0, 1.0]
-    min_velocity: [-0.5, 0.0, -1.0]
+    max_velocity: [0.8, 0.0, 1.0]   # SIM: real config 0.5
+    min_velocity: [-0.8, 0.0, -1.0]
     max_accel: [1.0, 0.0, 2.0]
     max_decel: [-1.0, 0.0, -2.0]
     odom_topic: /odometry/filtered
