@@ -15,5 +15,6 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     tests_require=['pytest'],
-    entry_points={'console_scripts': ['isaac_to_livox = husky_isaac_bridge.isaac_to_livox:main']},
+    entry_points={'console_scripts': ['isaac_to_livox = husky_isaac_bridge.isaac_to_livox:main',
+                                    'base_controller = husky_isaac_bridge.base_controller:main']},
 )

@@ -1,0 +1,18 @@
+# Sim stand-in for husky_velocity_controller (husky_control/config/control.yaml in husky_nav_ws).
+# Values copied from that file; keep them in step with it.
+base_controller:
+  ros__parameters:
+    use_sim_time: true
+    wheel_separation: 0.512   # real config; the A300 track is 0.562 (user choice 2026-12-14: match the real robot)
+    wheel_radius: 0.1651
+    publish_rate: 50.0
+    cmd_vel_timeout: 0.5
+    linear_max_velocity: 1.0
+    linear_max_acceleration: 1.0
+    angular_max_velocity: 1.0
+    angular_max_acceleration: 1.0
+    preserve_turning_radius: true
+    odom_frame_id: odom
+    base_frame_id: base_link
+    pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
